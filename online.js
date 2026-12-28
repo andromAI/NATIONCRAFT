@@ -1,16 +1,24 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
+// Public Supabase client configuration: set once here, not in the player's UI.
+// Never put a service_role key in this file.
+const SUPABASE_URL = 'PASTE_SUPABASE_PROJECT_URL_HERE';
+const SUPABASE_ANON_KEY = 'PASTE_SUPABASE_PUBLISHABLE_OR_ANON_KEY_HERE';
+
 const root = document.getElementById('nc-online-root');
 if (root) {
-  root.innerHTML = `
+  root.innerHTML = `<style>
+#nc-online{font-family:Tahoma,sans-serif;background:radial-gradient(circle at 10% 0%,#1d4262 0,#0b1929 48%,#081321 100%)!important;border:1px solid #3e668b!important;box-shadow:0 18px 48px #0008}
+#nc-online h2{font-size:22px;color:#b8e2ff;margin:4px 0 14px}
+#nc-online input,#nc-online textarea{background:#091827;color:#eef7ff;border:1px solid #345675;border-radius:9px;padding:10px;max-width:100%}
+#nc-online button{background:linear-gradient(135deg,#1b527b,#173a5a);border:1px solid #4e86ad;border-radius:10px;padding:9px 14px;cursor:pointer}
+#nc-online button:hover{filter:brightness(1.25)}
+#nc-online .nc-connect-card{padding:13px;border-radius:12px;background:#102b42;border:1px solid #315a78;margin-bottom:12px}
+#nc-online .nc-tab{padding:12px;background:#0a1928;border-radius:12px}
+</style>
   <section id="nc-online" style="margin:12px;padding:14px;border:1px solid #36516d;border-radius:16px;background:#0e2033;color:#e8eef5">
     <h2>🌐 مرکز آنلاین و سازمان ملل</h2>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <input id="nc-url" placeholder="Supabase Project URL" style="min-width:220px">
-      <input id="nc-key" placeholder="Supabase anon/publishable key" style="min-width:220px">
-      <button id="nc-connect">اتصال</button>
-    </div>
-    <p id="nc-status">برای فعال‌سازی، آدرس پروژه و کلید عمومی Supabase را وارد کنید.</p>
+    <div class="nc-connect-card"><b>اتصال به شبکه جهانی NATIONCRAFT</b><p id="nc-status">در حال بررسی اتصال...</p></div>
     <div id="nc-auth" style="display:flex;gap:8px;flex-wrap:wrap">
       <input id="nc-email" type="email" placeholder="ایمیل">
       <input id="nc-password" type="password" placeholder="رمز عبور">
@@ -44,15 +52,12 @@ if (root) {
   const status = t => $('nc-status').textContent=t;
   const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const need = () => { if(!sb||!user) throw Error('ابتدا به Supabase متصل شوید و وارد حساب شوید.'); };
-  $('nc-connect').onclick=async()=>{try{
-    const url=$('nc-url').value.trim(),key=$('nc-key').value.trim(); if(!url||!key)throw Error('آدرس و کلید عمومی لازم است.');
-    localStorage.setItem('nc-supabase-url',url);localStorage.setItem('nc-supabase-key',key);
-    sb=createClient(url,key);const {data:{session}}=await sb.auth.getSession();user=session?.user||null;
-    status(user?'اتصال برقرار است؛ وارد حساب شده‌اید.':'اتصال برقرار شد؛ ثبت‌نام یا ورود کنید.');await refresh();
-  }catch(e){status(e.message)}};
-  $('nc-url').value=localStorage.getItem('nc-supabase-url')||'';
-  $('nc-key').value=localStorage.getItem('nc-supabase-key')||'';
-  const init=()=>{const u=$('nc-url').value,k=$('nc-key').value;if(u&&k){sb=createClient(u,k);sb.auth.getUser().then(({data})=>{user=data.user;refresh()})}};
+  if(SUPABASE_URL.startsWith('https://') && !SUPABASE_ANON_KEY.includes('PASTE_')) {
+    sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    sb.auth.getSession().then(async({data})=>{user=data.session?.user||null;status(user?'اتصال برقرار است؛ وارد حساب شده‌اید.':'اتصال برقرار است؛ ایمیل خود را وارد کنید.');await refresh();});
+  } else {
+    status('تنظیمات Supabase باید یک‌بار در فایل online.js وارد شود.');
+  }
   $('nc-signup').onclick=async()=>{try{if(!sb)throw Error('ابتدا اتصال را برقرار کنید.');const {error}=await sb.auth.signUp({email:$('nc-email').value,password:$('nc-password').value});if(error)throw error;status('ثبت‌نام انجام شد؛ در صورت فعال بودن تأیید ایمیل، ایمیل خود را تأیید کنید.')}catch(e){status(e.message)}};
   $('nc-login').onclick=async()=>{try{if(!sb)throw Error('ابتدا اتصال را برقرار کنید.');const {data,error}=await sb.auth.signInWithPassword({email:$('nc-email').value,password:$('nc-password').value});if(error)throw error;user=data.user;await refresh();status('ورود موفق بود.')}catch(e){status(e.message)}};
   $('nc-logout').onclick=async()=>{if(sb)await sb.auth.signOut();user=null;profile=null;status('خارج شدید.');};
@@ -68,5 +73,5 @@ if (root) {
   $('nc-complaint-send').onclick=async()=>{try{need();if(!profile)throw Error('ابتدا پروفایل را ثبت کنید.');const {error}=await sb.from('nc_un_complaints').insert({filed_by:user.id,country_code:profile.country_code,against_country:$('nc-against').value.trim().toUpperCase(),subject:$('nc-complaint-title').value.trim(),details:$('nc-complaint-body').value.trim()});if(error)throw error;status('اعتراض دیپلماتیک ثبت شد.')}catch(e){status(e.message)}};
   document.querySelectorAll('#nc-online [data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nc-online .nc-tab').forEach(x=>x.hidden=true);$('nc-'+b.dataset.tab).hidden=false;if(b.dataset.tab==='private')loadPrivate()});
   function subscribe(){if(channel||!sb)return;channel=sb.channel('nc-live').on('postgres_changes',{event:'*',schema:'public',table:'nc_chat_messages'},()=>{loadGlobal();loadPrivate()}).on('postgres_changes',{event:'*',schema:'public',table:'nc_un_resolutions'},loadResolutions).subscribe();}
-  init();
+  // Supabase client configuration is loaded from this source file.
 }
