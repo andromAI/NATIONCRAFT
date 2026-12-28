@@ -95,7 +95,7 @@ const income=n=>{let v=owned(n).reduce((s,i)=>s+R[i].pop*(n===me?tax:20)/200+(R[
 function reset(){me=+$('me').value;turn=0;ap=3;events=[];R=D.map((c,i)=>({o:i,a:8+c.size*4,b:{},pop:c.size*8,st:80}));N=D.map(()=>({gold:100,tech:0,ally:new Set(),trade:new Set(),war:new Set()}));N[me].gold=350;R[me].a+=20;sel=me;target=null;over=false;say('کشورت را بساز؛ برای حمله، منطقه‌ی خودت و بعد همسایه (زرد) را بزن.');render()}
 function pick(i){if(sel!==null&&R[sel].o===me&&R[i].o!==me&&reach(sel,i))target=i;else{sel=i;target=null}render()}
 function build(n,i,k){const r=R[i];if(r.b[k]||N[n].gold<B[k][1]||(k==='port'&&!D[i].sea))return;N[n].gold-=B[k][1];r.b[k]=1}
-function recruit(n,i){const cost=R[i].b.barracks?30:50;if(N[n].gold<cost)return;N[n].gold-=cost;R[i].a+=10}
+function recruit(n,i){const r=R[i];if(!r||r.o!==n)return say('برای جذب نیرو، ابتدا منطقه‌ای از کشور خودت را انتخاب کن.');const cost=r.b.barracks?30:50;if(N[n].gold<cost)return say('طلای کافی برای جذب نیرو نداری؛ هزینه '+cost+' طلاست.');N[n].gold-=cost;r.a+=10;say('۱۰ نیروی تازه به '+D[i].name+' اضافه شد.');}
 function breakTies(a,b){for(const[x,y]of[[a,b],[b,a]]){N[x].ally.delete(y);N[x].trade.delete(y)}}
 function attack(from,to){const a=R[from],d=R[to],n=a.o,m=d.o;if(n===m||!reach(from,to)||a.a<10)return;if(allied(n,m))return;
 if(n===me){if(!atWar(n,m))return say('اول اعلان جنگ کن.');if(ap<1)return say('امتیاز حرکت تمام شد؛ نوبت بعد را بزن.');ap--}else if(!atWar(n,m))declare(n,m);const force=a.a*.8;a.a-=force;const power=force*(1+N[n].tech*.12)*(.8+Math.random()*.4)*(D[from].nb.includes(to)?1:.75),def=d.a*(d.b.fort?1.6:1)*(1+N[m].tech*.12);
@@ -103,7 +103,17 @@ if(power>def){d.o=n;d.st=35;d.a=force*(1-def/power)+1;if(!owned(m).length){N[n].
 else{d.a=Math.max(1,d.a-power*.6/(d.b.fort?1.6:1));if(n===me)say(`حمله به ${D[to].name} شکست خورد.`);if(m===me)say(`حمله‌ی ${D[n].name} دفع شد.`)}}
 function declare(a,b){breakTies(a,b);N[a].war.add(b);N[b].war.add(a);say(`${D[a].name} به ${D[b].name} اعلان جنگ داد.`);
 for(const f of N[b].ally)if(f!==a&&!allied(a,f)){N[f].war.add(a);N[a].war.add(f);if(a===me)say(`${D[f].name} به کمک متحدش آمد.`)}}
-function deal(kind,m){if(ap<1)return say('امتیاز حرکت تمام شد.');if(kind==='war'){ap--;declare(me,m);return render()}
+function openWarPlan(m){
+ const old=document.getElementById('mz-war-plan');if(old)old.remove();
+ const box=document.createElement('section');box.id='mz-war-plan';box.style.cssText='margin:10px;padding:14px;border:1px solid #d6ad61;border-radius:14px;background:#172b40;color:#fff;direction:rtl';
+ box.innerHTML='<h3 style="color:#f4cf83;margin:0 0 8px">📋 تعیین برنامه بحران پیش از اعلان جنگ</h3><p>کشور هدف: '+D[m].name+' · یک رویکرد کلان و غیرعملیاتی انتخاب کن.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px"><button data-war-plan="defend">حفاظت از مردم و زیرساخت</button><button data-war-plan="economic">فشار اقتصادی و محدودیت تجاری</button><button data-war-plan="mediate">درخواست میانجی‌گری بین‌المللی</button><button data-war-plan="relief">آمادگی امدادی و انسانی</button></div><p id="mz-war-plan-note" style="color:#bcd0e3;font-size:12px">پس از انتخاب، اعلان جنگ ثبت می‌شود و برنامه در گزارش بازی ذخیره خواهد شد.</p><button id="mz-war-plan-confirm" disabled>تأیید برنامه و اعلان جنگ</button> <button id="mz-war-plan-cancel">انصراف</button>';
+ document.getElementById('panel').after(box);let selected='';
+ box.addEventListener('click',e=>{const b=e.target.closest('[data-war-plan]');if(b){selected=b.dataset.warPlan;box.querySelectorAll('[data-war-plan]').forEach(x=>x.style.outline=x===b?'2px solid #f4cf83':'none');box.querySelector('#mz-war-plan-confirm').disabled=false;return}
+ if(e.target.id==='mz-war-plan-cancel'){box.remove();return}
+ if(e.target.id==='mz-war-plan-confirm'&&selected){if(ap<1){say('امتیاز حرکت کافی نیست.');box.remove();return}ap--;declare(me,m);const labels={defend:'حفاظت از مردم و زیرساخت',economic:'فشار اقتصادی و محدودیت تجاری',mediate:'درخواست میانجی‌گری بین‌المللی',relief:'آمادگی امدادی و انسانی'};say('برنامه بحران ثبت شد: '+labels[selected]+'؛ اکنون جنگ با '+D[m].name+' اعلام شد.');box.remove();render();}
+ });
+}
+function deal(kind,m){if(ap<1)return say('امتیاز حرکت تمام شد.');if(kind==='war'){openWarPlan(m);return}
 if(kind==='peace'){ap--;if(Math.random()<.6){N[me].war.delete(m);N[m].war.delete(me);say(`صلح با ${D[m].name} برقرار شد.`)}else say(`${D[m].name} صلح را رد کرد.`);return render()}
 if(atWar(me,m))return say('در جنگ هستید؛ اول صلح کن.');ap--;const mine=owned(me).reduce((s,i)=>s+R[i].a,0),theirs=owned(m).reduce((s,i)=>s+R[i].a,0),set=N[me][kind];
 if(set.has(m)){set.delete(m);N[m][kind].delete(me);say('پیمان لغو شد.')}else if(Math.random()<(kind==='trade'?.8:Math.min(.85,.25+mine/(theirs+1)*.15+(N[me].trade.has(m)?.3:0)))){set.add(m);N[m][kind].add(me);say(`${D[m].name} پذیرفت.`)}else say(`${D[m].name} رد کرد.`);render()}
@@ -792,7 +802,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
   body.innerHTML=html;
  };
  $('nbTabs').addEventListener('click',e=>{const b=e.target instanceof Element?e.target.closest('button[data-nbtab]'):null;if(!b||!$('nbTabs').contains(b))return;e.preventDefault();e.stopPropagation();tab=b.dataset.nbtab;render()},true);
- $('nbBody').addEventListener('input',e=>{if(e.target.id==='nbDuration')$('nbDurationLabel').textContent=(Number(e.target.value)/1000).toFixed(1)+' ثانیه'});
+ $('nbBody').addEventListener('input',e=>{if(e.target.id==='nbDuration'){$('nbDurationLabel').textContent=(Number(e.target.value)/1000).toFixed(1)+' ثانیه';window.MZ_BATTLE_DURATION=Number(e.target.value)}});
  $('nbBody').addEventListener('change',e=>{if(e.target.dataset.nbservice){db.services[e.target.dataset.nbservice]=Number(e.target.value);save();render()}});
  $('nbBody').addEventListener('click',e=>{
   const id=e.target.id;
