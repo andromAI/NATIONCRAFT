@@ -995,6 +995,15 @@ function log(t){d.log.unshift({turn:d.turn,text:t});d.log=d.log.slice(0,12);save
  // Small-screen baseline improvements for the existing game UI.
  const mobile=document.createElement('style');mobile.textContent=`@media(max-width:700px){body{overflow-x:hidden}button,select,input{max-width:100%;}#mz-market,#mz-national-suite,#mz-national-command,#mz-nation-builder{margin:8px;padding:12px;border-radius:14px}#mz-market .mz-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#mz-market .mz-tabs button{white-space:normal;min-height:42px;font-size:12px}#mz-national-suite .ns-layout{grid-template-columns:1fr}#mz-national-suite .ns-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#mz-national-suite .ns-side button{min-width:0;white-space:normal}#mz-national-command .nc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#mz-national-suite .ns-grid{grid-template-columns:repeat(2,minmax(0,1fr))}canvas,svg{max-width:100%}}@media(max-width:390px){#mz-national-suite .ns-side,#mz-national-command .nc-grid{grid-template-columns:1fr}}`;
  document.head.append(mobile);
+
+// Strategy module bridge: use the actual game treasury and current war state.
+window.NC_STRATEGY_API={
+ getGold:()=>N[me]?.gold??0,
+ spend:(amount)=>{amount=Math.max(0,Math.floor(+amount||0));if(!N[me]||N[me].gold<amount)return false;N[me].gold-=amount;render();return true},
+ wars:()=>[...N[me].war].map(id=>({id,name:D.find((c,i)=>i===id)?.name||'کشور رقیب'})),
+ resolve:(kind,id)=>{if(!N[me].war.has(id))return false;if(kind==='defense'){R.forEach(r=>{if(r.o===me)r.st=Math.min(100,r.st+3)});say('اقدام دفاعی: حفاظت از زیرساخت‌ها تقویت شد.');}else if(kind==='ceasefire'){N[me].war.delete(id);N[id].war.delete(me);say('آتش‌بس با '+D[id].name+' برقرار شد.');}else if(kind==='mediation'){say('درخواست میانجی‌گری بین‌المللی برای '+D[id].name+' ثبت شد.');}render();return true}
+};
+
 })();
 
 </script>
