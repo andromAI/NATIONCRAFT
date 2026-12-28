@@ -1001,7 +1001,8 @@ window.NC_STRATEGY_API={
  getGold:()=>N[me]?.gold??0,
  spend:(amount)=>{amount=Math.max(0,Math.floor(+amount||0));if(!N[me]||N[me].gold<amount)return false;N[me].gold-=amount;render();return true},
  wars:()=>[...N[me].war].map(id=>({id,name:D.find((c,i)=>i===id)?.name||'کشور رقیب'})),
- resolve:(kind,id)=>{if(!N[me].war.has(id))return false;if(kind==='defense'){R.forEach(r=>{if(r.o===me)r.st=Math.min(100,r.st+3)});say('اقدام دفاعی: حفاظت از زیرساخت‌ها تقویت شد.');}else if(kind==='ceasefire'){N[me].war.delete(id);N[id].war.delete(me);say('آتش‌بس با '+D[id].name+' برقرار شد.');}else if(kind==='mediation'){say('درخواست میانجی‌گری بین‌المللی برای '+D[id].name+' ثبت شد.');}render();return true}
+ selectedCountry:()=>{const id=target!==null?target:sel;if(id===null||id===undefined||R[id]?.o===me)return null;return {id,name:D[id]?.name||'کشور دیگر',atWar:N[me].war.has(id)};},
+ resolve:(kind,id)=>{if(!N[me].war.has(id))return false;if(kind==='defense'){R.forEach(r=>{if(r.o===me)r.st=Math.min(100,r.st+3)});say('اقدام دفاعی: حفاظت از زیرساخت‌ها تقویت شد.');}else if(kind==='economic'){say('فشار اقتصادی و محدودیت تجاری با '+D[id].name+' اعمال شد.');}else if(kind==='ceasefire'){N[me].war.delete(id);N[id].war.delete(me);say('آتش‌بس با '+D[id].name+' برقرار شد.');}else if(kind==='mediation'){say('درخواست میانجی‌گری بین‌المللی برای '+D[id].name+' ثبت شد.');}render();return true}
 };
 
 })();
