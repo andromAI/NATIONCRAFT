@@ -78,13 +78,55 @@ body.nc-locked>#view,body.nc-locked>#panel,body.nc-locked>#command,body.nc-locke
 </style>
 <div id="nc-gate"><div class="gate-card">
 <h1>مرزبان · ورود به جهان</h1><p>برای شروع، حساب بازیکن و کشور تحت کنترل خودت را مشخص کن. در حالت آفلاین فقط کشور انتخابی خودت قابل مدیریت است.</p>
-<div class="gate-panel" id="gate-auth"><b>حساب بازیکن</b><div class="gate-row"><input id="gate-email" type="email" placeholder="ایمیل"><input id="gate-password" type="password" minlength="8" placeholder="رمز عبور (حداقل ۸ نویسه)"></div><div class="gate-row"><button id="gate-signup">ثبت‌نام با ایمیل</button><button id="gate-login">ورود با ایمیل</button><button id="gate-google">ورود با Google</button><button id="gate-guest">ادامه آفلاین بدون حساب</button></div><div class="gate-status" id="gate-status">می‌توانی بدون حساب هم حالت آفلاین را اجرا کنی.</div></div>
+<div class="gate-panel" id="gate-auth">
+<div class="auth-brand"><span class="auth-brand-mark">M</span><div><b>به دنیای مرزبان خوش آمدی</b><small>برای ادامه، وارد حساب خودت شو</small></div></div>
+<div class="auth-social">
+<button class="auth-provider auth-google" id="gate-google" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.25 5.62c4.23-3.91 7.53-9.69 7.53-17.27z"/><path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.75-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.98-6.19z"/><path fill="#34A853" d="M24 48c6.47 0 11.9-2.13 15.85-5.82l-7.25-5.62c-2.01 1.35-4.58 2.15-8.6 2.15-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>ادامه با حساب Google</span></button>
+<button class="auth-provider auth-github" id="gate-github" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.04c-3.1.67-3.75-1.31-3.75-1.31-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.6 1.21 3.23.93.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.44 3.05-1.14 3.05-1.14.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.61 5.23-5.1 5.51.4.35.75 1.02.75 2.06V22c0 .29.2.63.76.52A11.1 11.1 0 0 0 12 .9z"/></svg><span>ادامه با حساب GitHub</span></button>
+</div>
+<div class="auth-divider"><span>یا ورود با ایمیل</span></div>
+<div class="auth-fields"><label>آدرس ایمیل<input id="gate-email" type="email" autocomplete="email" placeholder="name@example.com"></label><label>رمز عبور<input id="gate-password" type="password" minlength="8" autocomplete="current-password" placeholder="حداقل ۸ نویسه"></label></div>
+<div class="auth-email-actions"><button id="gate-login" type="button">ورود به حساب</button><button id="gate-signup" type="button">ساخت حساب جدید</button></div>
+<div class="auth-guest"><button id="gate-guest" type="button">فعلاً بدون حساب بازی می‌کنم <span>←</span></button></div>
+<div class="gate-status" id="gate-status">با یکی از روش‌های بالا وارد شو یا بازی آفلاین را بدون حساب آغاز کن.</div>
+</div>
 <div class="gate-panel" id="gate-profile" hidden><b>پروفایل بازیکن</b><div class="gate-row"><input id="gate-name" maxlength="32" placeholder="نام نمایشی"><button id="gate-save-profile">ذخیره پروفایل</button></div><div class="gate-row"><button id="gate-logout">خروج از حساب</button></div><div class="gate-status" id="gate-profile-status"></div></div>
 <div class="gate-panel" id="gate-mode" hidden><b>انتخاب نوع بازی</b><div class="gate-row"><button id="gate-offline">بازی آفلاین</button><button id="gate-online">بازی آنلاین / لابی</button></div></div>
 <div class="gate-panel" id="gate-country" hidden><b>کشور تحت کنترل</b><div class="gate-row"><select id="gate-country-select"></select><button id="gate-start-offline">شروع بازی آفلاین</button></div></div>
 <div class="gate-panel" id="gate-lobby" hidden><b>لابی آنلاین</b><p>یک لابی بساز یا با کد دعوت وارد شو. هر کشور فقط به یک بازیکن اختصاص پیدا می‌کند.</p><div class="gate-row"><input id="gate-lobby-name" maxlength="40" placeholder="نام لابی"><button id="gate-create-lobby">ساخت لابی</button></div><div class="gate-row"><input id="gate-lobby-code" maxlength="8" placeholder="کد لابی"><button id="gate-join-lobby">پیوستن با کد</button></div><div class="gate-row"><select id="gate-online-country"></select><button id="gate-claim-country">انتخاب کشور در لابی</button></div><div id="gate-lobby-info"></div><div class="gate-row"><button id="gate-start-online">شروع بازی آنلاین</button><button id="gate-leave-lobby">خروج از لابی</button></div></div>
 <div class="gate-panel" id="gate-directory" hidden><b>بازیکنان مرزبان</b><div class="gate-list" id="gate-players"></div></div>
 </div></div>
+<style>
+#nc-gate .gate-card{width:min(460px,100%);padding:26px 24px;border-radius:25px;background:linear-gradient(155deg,#142e45f5,#091827f7);border:1px solid #55718a;box-shadow:0 28px 90px #0009;backdrop-filter:blur(18px)}
+#nc-gate h1{text-align:center;font-size:28px;letter-spacing:.2px;margin-bottom:7px}
+#nc-gate>.gate-card>p{text-align:center;font-size:13px;margin:0 auto 20px;max-width:370px}
+#nc-gate .auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+#nc-gate .auth-brand-mark{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#d7b56e,#8d6531);color:#102238;font-size:25px;font-weight:900;box-shadow:0 6px 18px #0005}
+#nc-gate .auth-brand b{display:block;font-size:15px;color:#f5e1b4}
+#nc-gate .auth-brand small{display:block;color:#9fb4c8;margin-top:5px;font-size:11px}
+#nc-gate .auth-social{display:grid;gap:11px}
+#nc-gate .auth-provider{width:100%;height:51px;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:13px;font-weight:700;font-size:14px;transition:transform .18s,box-shadow .18s,background .18s}
+#nc-gate .auth-provider:hover{transform:translateY(-2px);box-shadow:0 9px 22px #0005}
+#nc-gate .auth-provider svg{width:21px;height:21px;flex:none}
+#nc-gate .auth-google{background:#f8fafc;color:#1d2937;border:1px solid #d9e0e7}
+#nc-gate .auth-google:hover{background:#fff}
+#nc-gate .auth-github{background:#202833;color:#fff;border:1px solid #526171}
+#nc-gate .auth-github:hover{background:#2b3643}
+#nc-gate .auth-divider{display:flex;align-items:center;gap:12px;margin:20px 0 16px;color:#8ea4b9;font-size:11px}
+#nc-gate .auth-divider:before,#nc-gate .auth-divider:after{content:"";height:1px;background:#34516a;flex:1}
+#nc-gate .auth-fields{display:grid;gap:12px}
+#nc-gate .auth-fields label{display:grid;gap:6px;color:#b9c9d8;font-size:11px}
+#nc-gate .auth-fields input{width:100%;box-sizing:border-box;height:45px;font-size:13px;direction:ltr;text-align:left}
+#nc-gate .auth-email-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+#nc-gate .auth-email-actions button{height:43px;font-weight:700}
+#nc-gate #gate-login{background:linear-gradient(135deg,#1b805f,#176348);border-color:#3ba77f}
+#nc-gate #gate-signup{background:#19344c;border-color:#42627d}
+#nc-gate .auth-guest{border-top:1px solid #29445c;margin-top:17px;padding-top:12px}
+#nc-gate .auth-guest button{width:100%;background:transparent;border:0;color:#a9bdce;font-size:12px}
+#nc-gate .auth-guest button:hover{color:#f4d58e}
+#nc-gate .gate-status{margin-top:10px;text-align:center;font-size:11px;line-height:1.8;color:#a9bdce}
+@media(max-width:420px){#nc-gate .gate-card{padding:21px 16px}#nc-gate .auth-email-actions{grid-template-columns:1fr}}
+</style>
 <div class="bar"><b>مرزبان</b><select id="me" aria-label="کشور من"></select><button id="new">بازی جدید</button><button id="next">نوبت بعد ▶</button><button id="pause">خودکار: خاموش</button><button id="mode">نقشه: پرچم</button><button id="save">ذخیره</button><button id="load">بارگذاری</button><label>مالیات <input id="tax" type="range" min="5" max="50" value="20"> <output id="taxv">۲۰٪</output></label><button id="sand">سندباکس: خاموش</button><button id="zin" aria-label="بزرگ‌نمایی">+</button><button id="zout" aria-label="کوچک‌نمایی">−</button></div>
 <div class="bar" id="res"></div><div id="view"><svg id="map" viewBox="0 0 1800 720"></svg></div>
 <div class="bar" id="msg" role="status"></div><div id="panel"></div><section id="command"></section><section id="nc-strategy"></section><section id="nc-religion-root"></section><div id="nc-online-root"></div><div class="bar" id="rank"></div><div class="bar"><div id="log"></div></div>
