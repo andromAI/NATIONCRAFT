@@ -463,8 +463,8 @@ The module includes:
 
 - National GDP estimates with agriculture, industry, services and household activity components, growth history, unemployment, inflation, consumer price index, and a simulated exchange-rate index.
 - Fiscal policy: tax rate control through the existing game tax variable, configurable budget shares for welfare, infrastructure, education, health, defense and research, public revenue and spending, and daily fiscal balance.
-- Public debt and bond issuance/repayment, a policy interest rate, credit indicator, and debt-service costs.
-- A global commodity market for energy, metals, agriculture, industrial inputs and manufactured goods. Prices respond to aggregate simulated supply/demand with bounded daily volatility.
+- Public debt and bond issuance/repayment, a policy interest rate, credit indicator, and debt-service costs. Fiscal deficits first draw available treasury funds; only the unfunded remainder increases public debt.
+- A global commodity market covering the full industrial resource catalog, including energy, ores, precious/critical minerals, agriculture, industrial inputs and manufactured goods. Prices respond to aggregate simulated supply/demand with bounded daily volatility and are synchronized back into the industrial inventory/contract price table.
 - The existing global company exchange is advanced once per simulated day through a narrow bridge. Its legacy Next-turn callback is suppressed while the central economy is active, so company quotes and the commodity market share the real-time clock.
 - International trade routes that require an existing in-game trade agreement. Routes have daily capacity derived from controlled territory, ports, roads and logistics investments. Import/export settlement uses the validated industry inventory/treasury adapter and global commodity prices with tariffs.
 - Transport and logistics investment projects for roads, rail, ports, warehouses and digital customs. These increase simulated route capacity.
