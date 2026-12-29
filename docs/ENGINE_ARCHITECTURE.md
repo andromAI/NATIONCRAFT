@@ -465,11 +465,12 @@ The module includes:
 - Fiscal policy: tax rate control through the existing game tax variable, configurable budget shares for welfare, infrastructure, education, health, defense and research, public revenue and spending, and daily fiscal balance.
 - Public debt and bond issuance/repayment, a policy interest rate, credit indicator, and debt-service costs.
 - A global commodity market for energy, metals, agriculture, industrial inputs and manufactured goods. Prices respond to aggregate simulated supply/demand with bounded daily volatility.
+- The existing global company exchange is advanced once per simulated day through a narrow bridge. Its legacy Next-turn callback is suppressed while the central economy is active, so company quotes and the commodity market share the real-time clock.
 - International trade routes that require an existing in-game trade agreement. Routes have daily capacity derived from controlled territory, ports, roads and logistics investments. Import/export settlement uses the validated industry inventory/treasury adapter and global commodity prices with tariffs.
 - Transport and logistics investment projects for roads, rail, ports, warehouses and digital customs. These increase simulated route capacity.
 - Persistent country ledgers, price history, fiscal history, event logs, and settings stored in a versioned localStorage save.
 - A new national economy panel with dashboard, fiscal policy, global market, foreign trade, transport, debt/central-bank and reports tabs.
 
-The legacy turn income is guarded while the central economy bridge is active, preventing the old turn-based income routine from paying the same tax stream a second time. Industry production and daily industrial settlement remain the first stages of the daily pipeline; national tax/fiscal/market settlement runs afterward.
+The legacy turn income and legacy government expense are guarded while the central economy bridge is active, preventing duplicate income and budget deductions. The old company-exchange Next-turn advance is also guarded. Industry production and daily industrial settlement remain the first stages of the daily pipeline; the company exchange and national tax/fiscal/market settlement run afterward.
 
 Compatibility boundary: the existing company exchange, diplomacy UI, government panel and industry panel remain in place. The new system reads country/province/diplomatic data through a narrow bridge and writes treasury/tax/trade changes through explicit adapter methods. This is still a local-browser simulation; it is not yet server-authoritative or synchronized across online lobby participants. Economy values are gameplay estimates, not real-world national statistics. Browser end-to-end testing is still required.
