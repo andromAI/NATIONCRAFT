@@ -8,12 +8,6 @@ const el=(t,a,p)=>{const e=document.createElementNS('http://www.w3.org/2000/svg'
 const txt=(p,t,x,y,s)=>{el('text',{x,y,'font-size':s},p).textContent=t};
 const tank=(p,x,y,col)=>{const g=el('g',{transform:`translate(${x},${y})`},p);el('rect',{x:-5,y:0,width:10,height:3,rx:1.5,fill:'#222'},g);el('rect',{x:-4,y:-2.5,width:8,height:3,fill:col},g);el('rect',{x:-1.5,y:-4.5,width:4,height:2.5,fill:col},g);el('rect',{x:2,y:-4,width:5,height:1,fill:'#222'},g);return g};
 const layer=el('g',{'pointer-events':'none'},svg),ICON={market:'🏪',farm:'🌾',barracks:'⛺',fort:'🏰',port:'⚓',factory:'🏭',nuclear:'☢️'};
-function paint(){layer.textContent='';if(!R||z<2)return;R.forEach((r,i)=>{const c=D[i],col=r.o===me?'#2fdc7a':atWar(me,r.o)?'#e04444':'#8a8f55';
- Object.keys(r.b).forEach((k,j)=>txt(layer,ICON[k]||'🏢',c.x-14+(j%4)*9,c.y-14-Math.floor(j/4)*9,8));
- for(let j=0;j<Math.min(4,Math.ceil(r.a/15));j++)txt(layer,'💂',c.x-20-(j%2)*7,c.y+6+Math.floor(j/2)*9,7);
- for(let j=0;j<Math.min(3,Math.floor(r.a/30)+(r.b.factory?1:0));j++)tank(layer,c.x+20,c.y+5+j*8,col)})}
-const baseRender=render;render=function(){baseRender();paint()};
-let lastZ=z;setInterval(()=>{if(z!==lastZ){lastZ=z;paint()}},300);
 // دفاع سخت‌تر؛ متحدان مدافع دفاع را بالا و متحدان مهاجم آن را پایین می‌آورند.
 const baseAttack=attack;attack=function(from,to){const s=R[from],d=R[to];if(!s||!d||s.o===d.o)return baseAttack(from,to);const a=s.o,m=d.o,army=s.a;
  const helpers=[...N[a].ally].filter(x=>N[x].war.has(m)).length,f=Math.max(1,1.6+.2*Math.min(3,N[m].ally.size)-.2*Math.min(3,helpers));d.a*=f;baseAttack(from,to);if(d.o===m)d.a=Math.max(1,d.a/f);
@@ -27,13 +21,12 @@ function nuke(from,to,by){const a=D[from],b=D[to],m=el('text',{'font-size':18},s
   if(by===me)for(const o of new Set(R.map(x=>x.o)))if(o!==me&&!allied(me,o))N[me].trade.delete(o),N[o].trade.delete(me);
   say(`☢️ بمب اتم ${b.name} را ویران کرد.`);render()}}
 // ---------- منوی اصلی ----------
-const css=document.head.appendChild(document.createElement('style'));css.textContent='.nxb,.ebb,.nfb,#city-scene-layer{display:none!important}#nc-menu{display:flex;gap:6px;flex-wrap:wrap;padding:8px;justify-content:center;position:sticky;top:0;z-index:850;background:#10243b;border-block:1px solid #d6ad61}#nc-menu button{font-size:15px;font-weight:bold}.nx{left:50%!important;transform:translateX(-50%);bottom:8px!important;width:min(640px,calc(100vw - 16px))!important;max-height:55vh!important}';
-const menu=document.createElement('nav');menu.id='nc-menu';document.getElementById('view').before(menu);
+const css=document.head.appendChild(document.createElement('style'));css.textContent='.nxb,.ebb,.nfb,#city-scene-layer{display:none!important}#nc-center{margin:12px;padding:12px;border:1px solid #345878;border-radius:18px;background:#10243b}#nc-menu{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}#nc-menu button[aria-current=true]{background:#2f8f6b}#nc-menu button{font-size:15px;font-weight:bold}.nx{position:static!important;width:auto!important;max-height:none!important;border:0!important;background:none!important;padding:0!important}';
+const menu=document.createElement('nav');menu.id='nc-menu';const center=Object.assign(document.createElement('section'),{id:'nc-center'});center.append(menu);(document.getElementById('command')||document.getElementById('panel')).before(center);
 const box=document.body.appendChild(Object.assign(document.createElement('div'),{className:'nx',hidden:true}));
 const PANELS=[['🤝 روابط و سفارت','.ebb','.eb'],['⚡ عملیات و شرکت‌ها','.nxb','.nx:not(.eb):not(.nf):not(.nw)'],['✨ توسعه کشور','.nfb','.nf'],['☢️ هسته‌ای','',' .nw']];box.classList.add('nw');
 const draw=()=>{const plants=R.filter(r=>r.o===me&&r.b.nuclear).length;box.innerHTML=`<b>برنامه هسته‌ای</b><p>نیروگاه ${n(plants)} · بمب آماده ${n(S.bombs)}</p><p>نیروگاه را از دکمه‌های ساختِ منطقه‌ی خودت بساز. برای شلیک، منطقه‌ی دشمنِ در جنگ را روی نقشه انتخاب کن.</p><button data-n="make" ${!plants||N[me].tech<3||N[me].gold<800?'disabled':''}>ساخت بمب (۸۰۰ طلا، فناوری ۳)</button> <button data-n="fire" ${S.bombs?'':'disabled'}>☢️ شلیک بمب</button>`};
-PANELS.forEach(([label,opener,sel_],k)=>{const b=menu.appendChild(Object.assign(document.createElement('button'),{textContent:label}));b.onclick=()=>{const panel=document.querySelector(sel_),was=!panel.hidden;document.querySelectorAll('.nx').forEach(p=>p.hidden=true);if(was)return;if(opener)document.querySelector(opener).click();else{panel.hidden=false;draw()}}});
-const close=menu.appendChild(Object.assign(document.createElement('button'),{textContent:'✕ بستن'}));close.onclick=()=>document.querySelectorAll('.nx').forEach(p=>p.hidden=true);
+PANELS.forEach(([label,opener,sel_],k)=>{const b=menu.appendChild(Object.assign(document.createElement('button'),{textContent:label}));b.onclick=()=>{const panel=document.querySelector(sel_),was=!panel.hidden;document.querySelectorAll('.nx').forEach(p=>p.hidden=true);[...menu.children].forEach(c=>c.setAttribute('aria-current',c===b&&!was));if(was)return;if(opener)document.querySelector(opener).click();else{panel.hidden=false;draw()}}});
 box.onclick=e=>{const k=e.target.dataset.n;if(!k)return;if(k==='make'){N[me].gold-=800;S.bombs++;say('بمب اتم ساخته شد.')}
  else{const i=target??sel,from=R.findIndex(r=>r.o===me&&r.b.nuclear);if(i===null||R[i].o===me||!atWar(me,R[i].o))return say('منطقه‌ی دشمنِ در جنگ را انتخاب کن.');if(from<0)return say('نیروگاه نداری.');S.bombs--;nuke(from,i,me);box.hidden=true}save();render();draw()};
 setInterval(()=>{if(!R||turn===S.turn)return;if(turn<S.turn){S={bombs:0,turn};return save()}S.turn=turn;const mine=R.map((r,i)=>r.o===me?i:-1).filter(i=>i>=0);if(!mine.length)return;
@@ -41,4 +34,5 @@ setInterval(()=>{if(!R||turn===S.turn)return;if(turn<S.turn){S={bombs:0,turn};re
  for(const f of N[me].ally)if(N[me].war.size){R[mine[0]].a+=2}
  const foe=R.findIndex(r=>r.b.nuclear&&r.o!==me&&atWar(me,r.o));if(foe>=0&&turn>20&&Math.random()<.03)nuke(foe,mine[Math.random()*mine.length|0],R[foe].o);
  save();render()},550);
+document.querySelectorAll('.nx').forEach(p=>center.append(p));menu.firstChild.click();
 })();
