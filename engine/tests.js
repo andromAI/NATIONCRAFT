@@ -30,6 +30,9 @@
       check("commercial bank network",typeof g.NC_ECONOMY_BRIDGE?.banks==="function"&&g.NC_ECONOMY_BRIDGE?.banks?.().length>=3);
       check("foreign reserve ledger",typeof g.NC_ECONOMY_BRIDGE?.foreignReserves==="function"&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.foreignReserves?.().units));
       check("foreign exchange transaction API",typeof g.NC_ECONOMY_BRIDGE?.tradeReserves==="function");
+      check("income distribution model",typeof g.NC_ECONOMY_BRIDGE?.distribution==="function"&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.distribution?.().gini));
+      check("foreign capital flow model",typeof g.NC_ECONOMY_BRIDGE?.capitalFlows==="function"&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.capitalFlows?.().stock));
+      check("transaction tax ledger",typeof g.NC_ECONOMY_BRIDGE?.taxLedger==="function"&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.taxLedger?.().total));
       check("global goods catalog",Number(NC.Engine?.status?.().economy?.goods||0)>=25);
       check("industry trade adapter",typeof g.NC_INDUSTRY_BRIDGE?.trade==="function");
       check("industry market price adapter",typeof g.NC_INDUSTRY_BRIDGE?.setMarketPrices==="function");
