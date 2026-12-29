@@ -9,6 +9,9 @@
       check("speed options",JSON.stringify(NC.Clock?.getState?.().speeds)===JSON.stringify([1,2,4,8]));
       check("world read API",typeof NC.World?.getState==="function"&&typeof NC.World?.refresh==="function");
       check("scheduler API",typeof NC.Scheduler?.register==="function"&&typeof NC.Scheduler?.step==="function");
+      check("command bus API",typeof NC.Commands?.register==="function"&&typeof NC.Commands?.dispatch==="function");
+      check("command journal API",typeof NC.Commands?.list==="function"&&typeof NC.Commands?.diagnostics==="function");
+      check("world replace API",typeof NC.World?.replace==="function");
       check("legacy adapter",typeof NC.Adapters?.Legacy?.read==="function");
       check("industry bridge",typeof g.NC_INDUSTRY_BRIDGE?.register==="function");
       check("hourly industry scheduler registered",NC.Scheduler?.list?.().some(x=>x.id==="industry.hourly")===true);
