@@ -489,3 +489,17 @@ The global market's former lightweight alliance list has been upgraded into a si
 - The system records decisions and exposes a narrow bridge for economy integration and diagnostics.
 
 The alliance system remains part of the local-browser game save and uses simulated decisions for non-player countries. It is not yet synchronized across online lobby participants or authoritative on a server. Real-world organization names are used as gameplay templates; membership and simulated votes are not live geopolitical data.
+
+
+## 22. United Nations and multilateral diplomacy
+
+The national/global command center now includes a dedicated United Nations panel, persisted inside the existing market game save so existing campaigns migrate without resetting.
+
+- The General Assembly includes the countries in the game world, with one vote per country. Resolutions are decided by a majority of all members; a player who does not cast a vote abstains rather than receiving an automatic AI vote.
+- The Security Council has five permanent members and ten rotating non-permanent seats. Council resolutions require at least nine affirmative votes; a permanent member's explicit veto blocks adoption. The player can vote yes/no and, when playing a permanent member, veto.
+- Players can submit resolutions to either chamber, with a game-currency filing cost and a two-simulation-day voting window. AI countries cast simulated votes at the deadline.
+- Resolution topics cover humanitarian assistance, public health, education/research, climate/environment, trade facilitation and mediation. Adopted resolutions create time-based development and assistance programs that affect bounded in-game country indicators.
+- The humanitarian fund can be allocated to a selected member country. Mediation requests can be registered between two different countries and progress as a non-military diplomatic program.
+- Session history, resolution records, mission progress and the fund persist in the existing game save. A narrow NATIONCRAFT_UN_CONTEXT bridge exposes membership, council composition and diagnostics.
+
+This is an offline/local-browser simulation. UN membership, rotating seats, AI votes and decisions are game abstractions, not live UN data. Online shared voting and server-authoritative resolution state are not implemented by this change. The feature intentionally models diplomatic, economic and humanitarian outcomes rather than operational military activity.
