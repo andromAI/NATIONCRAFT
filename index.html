@@ -310,7 +310,7 @@ tick=function(){
  const anchor=$('expansion')||$('command');anchor.after(host);
  let sanctions={},party='civic',electionTurn=-1,worldTech={logistics:0,industry:0,diplomacy:0,science:0},reserves={oil:0,ore:0,grain:0,gold:0},resolution=0;
  const money=n=>fa(Math.floor(n));const owns=()=>owned(me);const totalPop=()=>owns().reduce((v,i)=>v+R[i].pop,0);const totalArmy=()=>owns().reduce((v,i)=>v+R[i].a,0);
- const tabs=[['global','شورای جهانی'],['market','بازار و منابع'],['politics','احزاب و انتخابات'],['research','درخت فناوری'],['chronicle','تاریخ جهان']];
+ const tabs=[['global','شورای جهانی'],['market','بازار و منابع'],['politics','احزاب و انتخابات'],['research','درخت فناوری'],['chronicle','تاریخ جهان'],['advanced-research','علم و فناوری'],['advanced-security','امنیت و بحران'],['advanced-ai','هوش مصنوعی کشورها'],['advanced-news','رویدادهای زنده']];
  const card=(t,v,d='')=>`<div class="we-card"><b>${t}</b><strong>${v}</strong><small>${d}</small></div>`;
  const btn=(id,label,disabled=false)=>`<button data-we="${id}" ${disabled?'disabled':''}>${label}</button>`;
  function worldRender(){const tabsEl=$('weTabs'),body=$('weBody');if(!tabsEl||!body||!N)return;tabsEl.innerHTML=tabs.map(([id,t])=>`<button data-wtab="${id}" class="${worldTab===id?'active':''}">${t}</button>`).join('');let h='';
@@ -326,6 +326,8 @@ tick=function(){
   }else if(worldTab==='research'){
    const branches=[['logistics','لجستیک','افزایش امتیاز حرکت و پشتیبانی مناطق',120],['industry','صنعت','افزایش درآمد اقتصادی',140],['diplomacy','دیپلماسی','بهبود شانس توافق‌ها',130],['science','علوم','افزایش درآمد فناوری و توسعه',160]];
    h=`<div class="we-grid">${branches.map(([id,name,desc,cost])=>card(name,`سطح ${money(worldTech[id])}`,desc+` · هزینه ارتقا ${cost} طلا`)).join('')}</div><div class="we-actions">${branches.map(([id,name,desc,cost])=>btn('tech-'+id,`ارتقای ${name}`,N[me].gold<cost||worldTech[id]>=5)).join('')}</div><p class="ex-muted">هر شاخه تا سطح ۵ ارتقا می‌یابد و اثر آن در نوبت‌های بعدی فعال می‌ماند.</p>`;
+  }else if(worldTab.startsWith('advanced-')){
+   h=window.NC_ADVANCED_RENDER?window.NC_ADVANCED_RENDER(worldTab):'<p class="ex-muted">سامانه در حال آماده‌سازی است.</p>';
   }else{
    h=`<p class="ex-muted">سالنامه رویدادهای مهم جهان، شامل نبردهای نقشه، انتخابات، توافق‌ها و تحولات اقتصادی.</p>${worldLog.map(x=>`<div class="we-row">${x}</div>`).join('')||'<div class="we-row">هنوز رویدادی ثبت نشده است.</div>'}`;
   }
