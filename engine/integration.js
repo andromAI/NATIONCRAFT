@@ -40,7 +40,7 @@ const Ledger={
 };
 NC.Ledger=Ledger;
 NC.Integration={
- bridges(){return ['industry','economy','population','utilities','infrastructure','companies','government','culture','diplomacy','un'].map(id=>({id,available:!!g['NC_'+id.toUpperCase()+'_BRIDGE']}))},
+ bridges(){const map={industry:'NC_INDUSTRY_BRIDGE',economy:'NC_ECONOMY_BRIDGE',population:'NC_POPULATION_BRIDGE',utilities:'NC_UTILITIES_BRIDGE',infrastructure:'NC_INFRA_BRIDGE',companies:'NC_COMPANY_BRIDGE',government:'NC_GOVERNMENT_BRIDGE',culture:'NC_CULTURE_BRIDGE',diplomacy:'NC_DIPLOMACY_BRIDGE',un:'NC_UN_BRIDGE'};return Object.entries(map).map(([id,key])=>({id,available:!!g[key]}))},
  snapshot(){const ctx=g.NATIONCRAFT_MARKET_CONTEXT;try{return copy(ctx?.snapshot?.()||null)}catch(e){return null}},
  diagnostics(){return {ledger:Ledger.diagnostics(),bridges:this.bridges(),commandBus:NC.Commands?.diagnostics?.()||null}}
 };
