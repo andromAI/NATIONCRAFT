@@ -2,10 +2,13 @@
    No second launcher grid or floating buttons are created. */
 (()=>{
 'use strict';
+if(document.getElementById('nc-unified-content'))return;
+const boot=()=>{
 const hub=document.getElementById('nationcraft-hub');
 const nav=hub?.querySelector('#nh-nav');
 const contentHost=hub?.querySelector('#nh-content');
-if(!hub||!nav||!contentHost||document.getElementById('nc-unified-content'))return;
+if(!hub||!nav||!contentHost)return false;
+if(document.getElementById('nc-unified-content'))return true;
 const body=document.createElement('section');body.id='nc-unified-content';body.setAttribute('aria-live','polite');
 const style=document.createElement('style');
 style.textContent=`
@@ -60,5 +63,12 @@ function mount(){
  if(changed&&!active)open('government');
 }
 mount();
-const observer=new MutationObserver(mount);observer.observe(document.body,{childList:true,subtree:true});setTimeout(()=>observer.disconnect(),15000);
+const observer=new MutationObserver(mount);observer.observe(document.body,{childList:true,subtree:true});setTimeout(()=>observer.disconnect(),30000);
+return true;
+};
+if(!boot()){
+ const wait=new MutationObserver(()=>{if(boot())wait.disconnect();});
+ wait.observe(document.documentElement,{childList:true,subtree:true});
+ setTimeout(()=>wait.disconnect(),60000);
+}
 })();
