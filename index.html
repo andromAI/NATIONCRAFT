@@ -611,7 +611,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
  const priorGovTick=tick;
  tick=function(){priorGovTick();if(over)return;govTurn++;const b=state.budget,regions=myRegions();if(!regions.length)return;
   const incomeBase=Math.max(0,typeof income==='function'?income(me)*3:0),spend=incomeBase*.10;
-  N[me].gold=Math.max(0,N[me].gold-spend);
+  if(!window.NC_ECONOMY_ACTIVE)N[me].gold=Math.max(0,N[me].gold-spend);
   const welfare=b.welfare/100,infra=b.infra/100,edu=b.education/100,def=b.defense/100,admin=b.admin/100;
   regions.forEach(i=>{const r=R[i];r.st=Math.max(0,Math.min(100,r.st+(welfare-.2)*.75+(state.laws.health?.12:0)+(state.cabinet.interior==='reformer'?.18:0)));if(state.laws.school)r.pop*=1.00025;if(state.laws.health)r.st=Math.min(100,r.st+.08);if(state.laws.roads&&govTurn%3===0)r.pop*=1.0002;if(state.programs[i]==='farm'&&govTurn%2===0)r.b.farm=1;if(state.programs[i]==='security'&&govTurn%3===0)r.st=Math.min(100,r.st+.5);if(state.programs[i]==='industry'&&govTurn%4===0)N[me].gold+=8;});
   if(govTurn%2===0&&edu>.15&&N[me].tech<8){educationProgress+=edu*2+(state.cabinet.education==='scholar'?.4:0);if(educationProgress>=5){N[me].tech++;educationProgress=0;addLog('سرمایه‌گذاری آموزشی یک سطح فناوری را پیش برد.')}}
