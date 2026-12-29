@@ -1,6 +1,6 @@
 # Marzban / NATIONCRAFT — Real-Time Simulation Engine Architecture
 
-**Status:** Architecture proposal (no gameplay code migrated yet)  
+**Status:** Engine shell implemented in observation mode; gameplay systems not migrated yet  
 **Selected time model:** Real-time with pause and adjustable simulation speed  
 **Repository:** `andromAI/NATIONCRAFT`
 
@@ -412,3 +412,19 @@ Build only the engine shell, not the entire economy:
 7. Tests for clock pause, speed, tab suspension and deterministic tick count
 
 After this milestone is stable, migrate the industrial vertical slice. This keeps the project testable and avoids breaking all existing game features at once.
+
+
+## 17. Initial engine shell implementation
+
+The first executable shell is now present under `engine/` and is loaded by `index.html` after the existing gameplay modules. It includes the clock, event bus, scheduler, read-only world snapshot, legacy adapter, compact control panel, and basic diagnostics tests.
+
+Safety boundary for this milestone:
+
+- The engine runs in `observation` mode and does not own or mutate gameplay values.
+- The clock starts paused; the player explicitly resumes it.
+- The browser tab becoming hidden pauses the simulation to avoid background catch-up.
+- Speed choices are 1×, 2×, 4×, and 8×; one simulation minute is one wall-clock second at 1×.
+- The UI includes an on-demand engine test report. These are API/structure checks, not a substitute for browser integration testing.
+- No legacy turn timers or gameplay systems have been migrated yet.
+
+Next acceptance gate: verify the panel and test report in a real browser, then compare legacy country/province counts before and after refresh. Only after that should the first economic vertical slice be connected.
