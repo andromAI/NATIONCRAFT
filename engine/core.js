@@ -14,12 +14,13 @@
     boot(){
       if(booted)return this.status();booted=true;
       refreshLegacy();
+      try{g.NC_INDUSTRY_BRIDGE?.register(NC);}catch(error){NC.Events.emit("system:error",{id:"industry.registration",message:error?.message||String(error)});}
       NC.Clock.start(onStep);
       NC.Events.emit("engine:ready",{version:this.version,mode:"observation"});
       return this.status();
     },
     refresh(){refreshLegacy();return NC.World.getState();},
-    status(){return {booted,version:this.version,mode:"observation",clock:NC.Clock.getState(),world:NC.World.diagnostics(),systems:NC.Scheduler.list()};},
+    status(){return {booted,version:this.version,mode:"observation",clock:NC.Clock.getState(),world:NC.World.diagnostics(),systems:NC.Scheduler.list(),industry:g.NC_INDUSTRY_BRIDGE?.diagnostics?.()||null};},
     shutdown(){NC.Clock.stop();booted=false;return true;}
   };
   const originalEmit=NC.Events.emit;
