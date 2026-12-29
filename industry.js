@@ -62,7 +62,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){console
 function ownedProvince(i){return Array.isArray(g.R)&&g.R[i]&&typeof g.me==='number'&&g.R[i].o===g.me}
 function ownedList(){return Array.isArray(g.R)?g.R.map((r,i)=>r&&r.o===g.me?i:-1).filter(i=>i>=0):[]}
 function selectedProvince(){if(Number.isInteger(buildProvince)&&ownedProvince(buildProvince))return buildProvince;const i=g.target!==null&&g.target!==undefined?g.target:g.sel;return Number.isInteger(i)&&ownedProvince(i)?i:null}
-function treasury(){return Array.isArray(g.N)&&g.N[g.me]&&Number.isFinite(Number(g.N[g.me].gold))?g.N[g.me]:null}
+function treasury(){return Array.isArray(g.N)&&g.N[g.me]&&Number.isFinite(Number(g.N[g.me].gold))?(NC.Ledger?.account?.(Number(g.me))||g.N[g.me]):null}
 function notify(t){if(typeof g.say==='function')g.say(t);else console.info(t)}
 function record(t,sim){S.log.unshift({minute:Math.max(0,Math.floor(sim||0)),text:t});S.log=S.log.slice(0,80);if(NC.Events)NC.Events.emit('industry.log',{text:t,simMinutes:sim||0})}
 function hash(n){let h=2166136261;for(let i=0;i<String(n).length;i++){h^=String(n).charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
