@@ -1,114 +1,125 @@
-// NATIONCRAFT industrial economy: resource extraction, utilities, processing and supply contracts.
-(()=> {
+// NATIONCRAFT Industry & Raw Materials — integrated simulation module v2
+(function(g){
 'use strict';
-const KEY='nc.industry.v1';
-const root=document.createElement('section');
-root.id='nc-industry';
-const css=document.createElement('style');
-css.textContent=`
-#nc-industry{position:fixed;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:950;color:#eaf2fb;font:13px Tahoma}
-#nci-open{background:#174b42;border:1px solid #48b99b;border-radius:12px;padding:11px 15px;color:white}
-#nci-panel{position:absolute;right:0;bottom:52px;width:min(470px,calc(100vw - 20px));max-height:72vh;overflow:auto;background:#0d2032;border:1px solid #3c6a7b;border-radius:15px;padding:12px;box-shadow:0 16px 45px #000b}
-#nci-panel h3{margin:4px 0 10px;color:#f1d18c}#nci-panel .nci-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
-#nci-panel button{background:#1b3b52;color:#fff;border:1px solid #456780;border-radius:8px;padding:7px 9px;margin:3px}
-#nci-panel button:disabled{opacity:.4}#nci-panel .active{background:#8b682f}
-#nci-panel .nci-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-#nci-panel .nci-card{background:#142e45;border:1px solid #2d506b;border-radius:10px;padding:9px;min-width:0}
-#nci-panel small{color:#a9bfd3}#nci-panel b{color:#f2f6fa}#nci-panel select{max-width:100%;background:#0b1c2c;color:white;padding:7px;border:1px solid #456780;border-radius:8px}
-#nci-panel .nci-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #29445c;padding:7px 0}
-#nci-panel .nci-note{color:#a9bfd3;line-height:1.8;font-size:11px}
-@media(max-width:480px){#nci-panel{max-height:68vh}#nci-panel .nci-grid{grid-template-columns:1fr 1fr}}
-`;
-document.head.append(css);document.body.append(root);
-root.innerHTML='<button id="nci-open">🏭 اقتصاد صنعتی</button><div id="nci-panel" hidden></div>';
-const $=id=>document.getElementById(id),fmt=x=>Math.floor(Number(x)||0).toLocaleString('fa-IR');
-const fresh=()=>({nation:null,facilities:[],stock:{iron:0,steel:0,oil:0,fuel:0,gas:0,power:0,water:0,fridge:0},contracts:[],turn:-1,log:[]});
-let S;try{S={...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{S=fresh()}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const resources={iron:'سنگ‌آهن',steel:'فولاد',oil:'نفت خام',fuel:'سوخت',gas:'گاز',power:'برق',water:'آب',fridge:'یخچال'};
-const buildings=[
-{id:'iron',name:'معدن آهن',cost:180,desc:'تولید سنگ‌آهن',out:'iron',qty:12},
-{id:'oil',name:'چاه نفت',cost:230,desc:'استخراج نفت خام',out:'oil',qty:10},
-{id:'gas',name:'میدان گازی',cost:210,desc:'استخراج گاز طبیعی',out:'gas',qty:12},
-{id:'hydro',name:'نیروگاه برق‌آبی',cost:260,desc:'تولید برق و آب',out:'power',qty:16},
-{id:'gasplant',name:'نیروگاه گازی',cost:290,desc:'مصرف گاز و تولید برق',out:'power',qty:24},
-{id:'refinery',name:'پالایشگاه نفت',cost:340,desc:'تبدیل نفت خام به سوخت',out:'fuel',qty:8},
-{id:'steel',name:'کارخانه فولاد',cost:320,desc:'تبدیل سنگ‌آهن به فولاد',out:'steel',qty:8},
-{id:'appliance',name:'کارخانه لوازم خانگی',cost:430,desc:'تولید یخچال از فولاد و برق',out:'fridge',qty:4},
-{id:'water',name:'تصفیه‌خانه آب',cost:190,desc:'تولید آب صنعتی',out:'water',qty:18}
-];
-const buyers=[{id:'samsung',name:'سامسونگ الکترونیکس',item:'fridge',qty:4,price:95},{id:'lg',name:'ال‌جی',item:'fridge',qty:3,price:88},{id:'steelbuyer',name:'شرکت خودروسازی بین‌المللی',item:'steel',qty:8,price:42},{id:'fuelbuyer',name:'شرکت حمل‌ونقل',item:'fuel',qty:8,price:35}];
-let tab='overview';
-function selected(){try{const i=(typeof target!=='undefined'&&target!==null)?target:((typeof sel!=='undefined')?sel:null);return Number.isInteger(i)&&R[i]&&R[i].o===me?i:null}catch{return null}}
-function owned(){try{return R.map((r,i)=>r.o===me?i:-1).filter(i=>i>=0)}catch{return []}}
-function spend(v){if(!N[me]||N[me].gold<v){say('طلای کافی برای این سرمایه‌گذاری نداری.');return false}N[me].gold-=v;return true}
-function log(t){S.log.unshift({turn:typeof turn==='number'?turn:0,text:t});S.log=S.log.slice(0,8);say(t)}
-function facilityCount(id){return S.facilities.filter(f=>f.type===id).length}
-function build(id){const p=selected();if(p===null)return say('ابتدا یکی از مناطق متعلق به خودت را روی نقشه انتخاب کن.');const b=buildings.find(x=>x.id===id);if(!b)return;if(S.facilities.some(f=>f.type===id&&f.province===p))return say('از این ساختمان در این منطقه یکی ساخته شده است.');if(!spend(b.cost))return;S.facilities.push({type:id,province:p,level:1});log(b.name+' در '+D[p].name+' ساخته شد.');save();render()}
-function produce(simDay){
- const stock=S.stock,fac=S.facilities;
- const count=id=>fac.filter(f=>f.type===id).length;
- const powerUse=(n)=>{let used=Math.min(stock.power,n);stock.power-=used;return used};
- fac.forEach(f=>{if(f.type==='iron')stock.iron+=12*f.level;if(f.type==='oil')stock.oil+=10*f.level;if(f.type==='gas')stock.gas+=12*f.level;if(f.type==='hydro'){stock.power+=16*f.level;stock.water+=5*f.level}if(f.type==='water')stock.water+=18*f.level});
- let gasPlants=count('gasplant');for(let i=0;i<gasPlants;i++){const used=Math.min(stock.gas,8);stock.gas-=used;stock.power+=used*2}
- for(let i=0;i<count('refinery');i++){const energy=powerUse(4);if(stock.oil>=8&&energy>=4){stock.oil-=8;stock.fuel+=8}}
- for(let i=0;i<count('steel');i++){const energy=powerUse(5);if(stock.iron>=8&&energy>=5){stock.iron-=8;stock.steel+=8}}
- for(let i=0;i<count('appliance');i++){const energy=powerUse(6);if(stock.steel>=4&&energy>=6){stock.steel-=4;stock.fridge+=4}}
- let earned=0;
- S.contracts=S.contracts.filter(c=>c.active);
- S.contracts.forEach(c=>{const have=stock[c.item]||0,deliver=Math.min(have,c.qty);if(deliver>0){stock[c.item]-=deliver;const money=deliver*c.price;N[me].gold+=money;earned+=money;c.delivered=(c.delivered||0)+deliver}});
- // Modest local sales for surplus raw resources; contracts remain the main industrial revenue.
- ['iron','oil','gas','water','power'].forEach(k=>{const excess=Math.max(0,stock[k]-40);if(excess){const q=Math.min(10,excess);stock[k]-=q;N[me].gold+=q*2;earned+=q*2}});
- Object.keys(stock).forEach(k=>stock[k]=Math.max(0,Math.min(999999,stock[k])));
- if(earned>0)S.log.unshift({turn:simDay,text:'درآمد فروش و قراردادهای صنعتی: '+fmt(earned)+' طلا'});
-}
-function addContract(id){const b=buyers.find(x=>x.id===id);if(!b)return;if(S.contracts.some(c=>c.buyer===id&&c.active))return say('قرارداد فعالی با این خریدار داری.');S.contracts.push({...b,active:true,delivered:0});log('قرارداد تأمین با '+b.name+' ثبت شد.');save();render()}
-function render(){
- const panel=$('nci-panel');if(!panel||panel.hidden)return;
- const p=selected(),pname=p===null?'منطقه‌ای انتخاب نشده':D[p].name;
- const nav=[['overview','نمای کلی'],['build','ساخت‌وساز'],['contracts','قراردادها'],['stock','انبار'],['log','گزارش‌ها']];
- let h='<h3>🏭 اقتصاد صنعتی و زنجیره تأمین</h3><div class="nci-tabs">'+nav.map(([k,t])=>'<button data-tab="'+k+'" class="'+(tab===k?'active':'')+'">'+t+'</button>').join('')+'</div>';
- h+='<p class="nci-note">منطقه انتخابی: <b>'+pname+'</b> · ساختمان‌ها فقط در مناطق خودت ساخته می‌شوند. تولید در هر روز شبیه‌سازی و فقط هنگام فعال‌بودن ساعت مرکزی محاسبه می‌شود.</p>';
- if(tab==='overview'){
-  h+='<div class="nci-grid">'+Object.entries(resources).map(([k,v])=>'<div class="nci-card"><small>'+v+'</small><br><b>'+fmt(S.stock[k])+'</b></div>').join('')+'</div>';
-  h+='<p>تعداد تأسیسات: <b>'+fmt(S.facilities.length)+'</b> · قراردادهای فعال: <b>'+fmt(S.contracts.length)+'</b></p>';
-  h+='<p class="nci-note">برای تولید یخچال: معدن آهن ← کارخانه فولاد ← نیروگاه برق ← کارخانه لوازم خانگی ← قرارداد فروش.</p>';
- }
- if(tab==='build')h+='<div class="nci-grid">'+buildings.map(b=>'<div class="nci-card"><b>'+b.name+'</b><p class="nci-note">'+b.desc+' · طلا '+fmt(b.cost)+'</p><button data-build="'+b.id+'" '+(p===null?'disabled':'')+'>ساخت</button><small> ساخته‌شده: '+facilityCount(b.id)+'</small></div>').join('')+'</div>';
- if(tab==='contracts')h+='<h4>قراردادهای پیشنهادی</h4>'+buyers.map(b=>'<div class="nci-row"><span><b>'+b.name+'</b><br><small>خرید '+b.qty+' واحد '+resources[b.item]+' در هر روز شبیه‌سازی · هر واحد '+fmt(b.price)+' طلا</small></span><button data-contract="'+b.id+'">ثبت قرارداد</button></div>').join('')+'<h4>قراردادهای فعال</h4>'+(S.contracts.map(c=>'<div class="nci-row">'+c.name+' · تحویل تجمعی '+fmt(c.delivered||0)+' واحد <button data-cancel="'+c.buyer+'">لغو</button></div>').join('')||'قرارداد فعالی وجود ندارد.');
- if(tab==='stock')h+='<div class="nci-grid">'+Object.entries(resources).map(([k,v])=>'<div class="nci-card">'+v+'<br><b>'+fmt(S.stock[k])+'</b></div>').join('')+'</div>';
- if(tab==='log')h+=S.log.map(x=>'<div class="nci-row"><small>نوبت '+fmt(x.turn)+'</small><span>'+x.text+'</span></div>').join('')||'هنوز گزارشی ثبت نشده است.';
- panel.innerHTML=h;
-}
-$('nci-open').onclick=()=>{$('nci-panel').hidden=!$('nci-panel').hidden;render()};
-$('nci-panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab)tab=b.dataset.tab;else if(b.dataset.build)build(b.dataset.build);else if(b.dataset.contract)addContract(b.dataset.contract);else if(b.dataset.cancel){S.contracts=S.contracts.filter(c=>c.buyer!==b.dataset.cancel);log('قرارداد لغو شد.');save()}render()});
-if(S.nation!==null&&typeof me!=='undefined'&&S.nation!==me){S=fresh()}
-if(typeof me!=='undefined')S.nation=me;
-save();
-
-// Engine bridge: production is scheduled centrally (one simulation day = 1,440 simulation minutes).
-// It deliberately reuses the existing industrial rules during this migration stage.
-let engineRegistered=false;
-function runEngineProduction(context){
- if(typeof me!=='number'||typeof N==='undefined'||!N[me]||typeof N[me].gold!=='number')return;
- if(S.nation!==null&&S.nation!==me)S=fresh();
- S.nation=me;
- if(!owned().length)return;
- const simDay=Math.floor(context.simMinutes/1440);
- produce(simDay);
- S.turn=simDay;
- S.lastSimMinutes=context.simMinutes;
- save();
- if(!$('nci-panel').hidden)render();
-}
-window.NC_INDUSTRY_BRIDGE={
- register(engine){
-  if(engineRegistered)return false;
-  if(!engine?.Scheduler?.register)return false;
-  engine.Scheduler.register({id:'industry.production',intervalMinutes:1440,priority:30,run:runEngineProduction});
-  engineRegistered=true;
-  return true;
- },
- diagnostics(){return {registered:engineRegistered,facilities:S.facilities.length,contracts:S.contracts.filter(c=>c.active).length,stock:{...S.stock},lastSimMinutes:S.lastSimMinutes??0}}
+const KEY='nc.industry.v1', VERSION=2, DAY=1440, HOUR=60;
+const NC=g.NC=g.NC||{};
+const root=document.createElement('section');root.id='nc-industry';
+const style=document.createElement('style');
+style.textContent='#nc-industry{position:fixed;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:950;color:#eaf2fb;font:13px Tahoma}#nci-open{background:#173d52;border:1px solid #54849a;border-radius:12px;padding:11px 15px;color:white}#nci-panel{position:absolute;right:0;bottom:52px;width:min(620px,calc(100vw - 20px));max-height:78vh;overflow:auto;background:#0b1c2c;border:1px solid #42647b;border-radius:15px;padding:12px;box-shadow:0 16px 45px #000b}#nci-panel h3{margin:4px 0 10px;color:#f1d18c}#nci-panel h4{margin:12px 0 6px}#nci-panel button{background:#1b3b52;color:#fff;border:1px solid #456780;border-radius:8px;padding:7px 9px;margin:3px}#nci-panel button:disabled{opacity:.35}#nci-panel .active{background:#765c30}#nci-panel .nci-tabs{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0}#nci-panel .nci-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#nci-panel .nci-card{background:#142e45;border:1px solid #2d506b;border-radius:10px;padding:9px;min-width:0}#nci-panel small{color:#a9bfd3}#nci-panel b{color:#f2f6fa}#nci-panel select,#nci-panel input{max-width:100%;background:#0b1c2c;color:white;padding:7px;border:1px solid #456780;border-radius:8px}#nci-panel .nci-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #29445c;padding:7px 0}#nci-panel .nci-note{color:#a9bfd3;line-height:1.8;font-size:11px}#nci-panel .nci-good{color:#69d5a2}#nci-panel .nci-warn{color:#f0bd70}@media(max-width:480px){#nci-panel{max-height:72vh}#nci-panel .nci-grid{grid-template-columns:1fr 1fr}}';
+document.head.append(style);document.body.append(root);
+root.innerHTML='<button id="nci-open">صنعت و منابع</button><div id="nci-panel" hidden></div>';
+const $=id=>document.getElementById(id),num=x=>Math.max(0,Number(x)||0),fmt=x=>Math.floor(num(x)).toLocaleString('fa-IR'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RES={
+ iron:['سنگ‌آهن','مواد معدنی',42],copper:['مس','مواد معدنی',68],bauxite:['بوکسیت','مواد معدنی',31],coal:['زغال‌سنگ','انرژی',24],oil:['نفت خام','انرژی',76],gas:['گاز طبیعی','انرژی',59],lithium:['لیتیوم','مواد معدنی',155],gold:['طلا','فلزات گران‌بها',310],silver:['نقره','فلزات گران‌بها',190],phosphate:['فسفات','مواد معدنی',34],limestone:['سنگ‌آهک','مواد معدنی',12],sulfur:['گوگرد','مواد معدنی',28],uranium:['اورانیوم','مواد معدنی',125],rareEarth:['عناصر کمیاب','مواد معدنی',230],timber:['چوب','زیستی',19],grain:['غلات','کشاورزی',16],fish:['آبزیان','زیستی',25],water:['آب صنعتی','خدمات',5],power:['برق','خدمات',9],steel:['فولاد','مصنوعات',95],aluminum:['آلومینیوم','مصنوعات',112],copperCathode:['مس تصفیه‌شده','مصنوعات',105],fuel:['سوخت','مصنوعات',88],petrochem:['محصولات پتروشیمی','مصنوعات',115],cement:['سیمان','مصنوعات',22],fertilizer:['کود شیمیایی','مصنوعات',48],chemicals:['مواد شیمیایی','مصنوعات',75],electronics:['قطعات الکترونیکی','مصنوعات',245],batteries:['باتری','مصنوعات',180],vehicles:['خودرو','مصنوعات',920],machinery:['ماشین‌آلات','مصنوعات',560],food:['مواد غذایی فرآوری‌شده','مصنوعات',38],paper:['کاغذ','مصنوعات',32],textiles:['منسوجات','مصنوعات',45],glass:['شیشه','مصنوعات',36],appliances:['لوازم خانگی','مصنوعات',330]
 };
-})();
+const CATALOG=[
+{id:'iron',name:'معدن سنگ‌آهن',cat:'استخراج',cost:190,resource:'iron',rate:18,work:8,maint:3,desc:'استخراج سنگ‌آهن از ذخایر استان'},
+{id:'copper',name:'معدن مس',cat:'استخراج',cost:230,resource:'copper',rate:13,work:9,maint:4,desc:'استخراج سنگ معدن مس'},
+{id:'bauxite',name:'معدن بوکسیت',cat:'استخراج',cost:205,resource:'bauxite',rate:16,work:8,maint:3,desc:'تأمین ماده اولیه آلومینیوم'},
+{id:'coal',name:'معدن زغال‌سنگ',cat:'استخراج',cost:175,resource:'coal',rate:20,work:8,maint:3,desc:'استخراج سوخت جامد صنعتی'},
+{id:'oil',name:'میدان نفتی',cat:'استخراج',cost:320,resource:'oil',rate:15,work:12,maint:6,desc:'استخراج نفت خام'},
+{id:'gas',name:'میدان گازی',cat:'استخراج',cost:295,resource:'gas',rate:18,work:11,maint:5,desc:'استخراج گاز طبیعی'},
+{id:'lithium',name:'معدن لیتیوم',cat:'استخراج',cost:390,resource:'lithium',rate:7,work:10,maint:7,desc:'استخراج ماده اولیه باتری'},
+{id:'gold',name:'معدن طلا',cat:'استخراج',cost:420,resource:'gold',rate:3,work:12,maint:8,desc:'استخراج فلز گران‌بها'},
+{id:'silver',name:'معدن نقره',cat:'استخراج',cost:360,resource:'silver',rate:4,work:10,maint:6,desc:'استخراج نقره صنعتی'},
+{id:'phosphate',name:'معدن فسفات',cat:'استخراج',cost:210,resource:'phosphate',rate:15,work:8,maint:4,desc:'تأمین مواد اولیه کود'},
+{id:'limestone',name:'معدن سنگ‌آهک',cat:'استخراج',cost:150,resource:'limestone',rate:26,work:7,maint:2,desc:'استخراج سنگ‌آهک'},
+{id:'sulfur',name:'معدن گوگرد',cat:'استخراج',cost:200,resource:'sulfur',rate:13,work:8,maint:4,desc:'استخراج گوگرد صنعتی'},
+{id:'uranium',name:'معدن اورانیوم',cat:'استخراج',cost:520,resource:'uranium',rate:2,work:13,maint:10,desc:'ماده معدنی برای زنجیره انرژی غیرنظامی'},
+{id:'rareEarth',name:'معدن عناصر کمیاب',cat:'استخراج',cost:570,resource:'rareEarth',rate:2,work:13,maint:11,desc:'مواد اولیه صنایع پیشرفته'},
+{id:'timber',name:'بهره‌برداری جنگلی',cat:'استخراج',cost:145,resource:'timber',rate:17,work:7,maint:2,desc:'تولید چوب با شاخص پایداری محیطی'},
+{id:'farm',name:'مزرعه مکانیزه',cat:'کشاورزی',cost:165,resource:'grain',rate:28,work:10,maint:3,desc:'تولید غلات با مصرف آب'},
+{id:'fishery',name:'مجتمع شیلات',cat:'کشاورزی',cost:185,resource:'fish',rate:12,work:8,maint:3,desc:'تولید آبزیان'},
+{id:'steel',name:'کارخانه فولاد',cat:'فرآوری',cost:390,recipe:{iron:10,coal:4,power:5},out:{steel:12},work:18,maint:9,desc:'سنگ‌آهن و زغال‌سنگ به فولاد'},
+{id:'refinery',name:'پالایشگاه نفت',cat:'فرآوری',cost:430,recipe:{oil:12,power:4},out:{fuel:8,petrochem:3},work:19,maint:10,desc:'تبدیل نفت خام به سوخت و پتروشیمی'},
+{id:'aluminum',name:'کارخانه آلومینیوم',cat:'فرآوری',cost:410,recipe:{bauxite:10,power:8},out:{aluminum:8},work:17,maint:10,desc:'تولید آلومینیوم از بوکسیت'},
+{id:'copperPlant',name:'کارخانه ذوب و پالایش مس',cat:'فرآوری',cost:350,recipe:{copper:9,coal:2,power:4},out:{copperCathode:7},work:15,maint:7,desc:'تولید مس تصفیه‌شده'},
+{id:'gasPlant',name:'نیروگاه گازی',cat:'انرژی و آب',cost:360,recipe:{gas:8},out:{power:22},work:10,maint:7,desc:'تولید برق از گاز طبیعی'},
+{id:'coalPlant',name:'نیروگاه زغال‌سنگی',cat:'انرژی و آب',cost:310,recipe:{coal:10},out:{power:19},work:12,maint:8,desc:'تولید برق از زغال‌سنگ'},
+{id:'solar',name:'نیروگاه خورشیدی',cat:'انرژی و آب',cost:390,out:{power:13},work:5,maint:3,desc:'تولید برق تجدیدپذیر'},
+{id:'wind',name:'مزرعه بادی',cat:'انرژی و آب',cost:370,out:{power:11},work:5,maint:3,desc:'تولید برق بادی'},
+{id:'hydro',name:'نیروگاه برق‌آبی',cat:'انرژی و آب',cost:440,out:{power:17,water:5},work:8,maint:4,desc:'تولید برق و آب'},
+{id:'water',name:'تصفیه‌خانه آب',cat:'انرژی و آب',cost:230,out:{water:25},work:8,maint:4,desc:'تولید آب قابل استفاده صنعتی'},
+{id:'cement',name:'کارخانه سیمان',cat:'فرآوری',cost:280,recipe:{limestone:14,coal:3,power:3},out:{cement:12},work:13,maint:6,desc:'تولید سیمان از سنگ‌آهک'},
+{id:'chemicals',name:'مجتمع پتروشیمی',cat:'فرآوری',cost:470,recipe:{petrochem:5,gas:4,sulfur:2,power:4},out:{chemicals:7},work:20,maint:11,desc:'تولید مواد شیمیایی پایه'},
+{id:'fertilizer',name:'کارخانه کود شیمیایی',cat:'فرآوری',cost:320,recipe:{phosphate:8,gas:3,power:2},out:{fertilizer:9},work:14,maint:7,desc:'تولید کود برای کشاورزی'},
+{id:'electronics',name:'کارخانه قطعات الکترونیکی',cat:'فناوری',cost:620,recipe:{copperCathode:3,aluminum:2,rareEarth:1,power:7},out:{electronics:5},work:22,maint:14,desc:'تولید قطعات الکترونیکی'},
+{id:'battery',name:'کارخانه باتری',cat:'فناوری',cost:590,recipe:{lithium:4,copperCathode:2,chemicals:2,power:5},out:{batteries:4},work:20,maint:13,desc:'تولید باتری صنعتی'},
+{id:'machinery',name:'کارخانه ماشین‌آلات',cat:'تولید نهایی',cost:540,recipe:{steel:5,copperCathode:1,electronics:1,power:5},out:{machinery:3},work:21,maint:12,desc:'تولید تجهیزات و ماشین‌آلات'},
+{id:'vehicles',name:'کارخانه خودروسازی',cat:'تولید نهایی',cost:680,recipe:{steel:7,aluminum:2,electronics:2,fuel:2,power:7},out:{vehicles:2},work:26,maint:16,desc:'تولید خودرو'},
+{id:'appliances',name:'کارخانه لوازم خانگی',cat:'تولید نهایی',cost:490,recipe:{steel:3,electronics:2,aluminum:1,power:5},out:{appliances:4},work:18,maint:10,desc:'تولید لوازم خانگی'},
+{id:'food',name:'کارخانه صنایع غذایی',cat:'تولید نهایی',cost:260,recipe:{grain:10,fish:2,water:3,power:2},out:{food:12},work:15,maint:6,desc:'فرآوری محصولات کشاورزی و شیلات'},
+{id:'paper',name:'کارخانه کاغذ',cat:'تولید نهایی',cost:240,recipe:{timber:10,water:3,power:2},out:{paper:8},work:12,maint:5,desc:'تولید کاغذ از چوب'},
+{id:'textiles',name:'کارخانه نساجی',cat:'تولید نهایی',cost:250,recipe:{grain:3,water:3,power:2},out:{textiles:8},work:14,maint:6,desc:'تولید منسوجات'},
+{id:'glass',name:'کارخانه شیشه',cat:'تولید نهایی',cost:220,recipe:{limestone:5,sulfur:1,power:4},out:{glass:9},work:12,maint:5,desc:'تولید شیشه صنعتی'},
+{id:'recycling',name:'مرکز بازیافت صنعتی',cat:'محیط‌زیست',cost:300,recipe:{steel:1,water:2,power:2},out:{iron:2,aluminum:1},work:11,maint:5,desc:'بازیابی بخشی از مواد قابل بازیافت'}
+];
+const buyers=[{id:'auto',name:'بازار آزاد جهانی',item:'steel',qty:35},{id:'energy',name:'شبکه منطقه‌ای انرژی',item:'power',qty:50},{id:'food',name:'شبکه تأمین غذا',item:'food',qty:30},{id:'tech',name:'توزیع‌کننده فناوری',item:'electronics',qty:12},{id:'vehicle',name:'بازار خودرو',item:'vehicles',qty:8},{id:'fuel',name:'شرکت حمل‌ونقل',item:'fuel',qty:30},{id:'metal',name:'بازرگان فلزات',item:'aluminum',qty:25}];
+const empty=()=>({version:VERSION,nation:null,facilities:[],stock:Object.fromEntries(Object.keys(RES).map(k=>[k,0])),deposits:{},contracts:[],prices:Object.fromEntries(Object.entries(RES).map(([k,v])=>[k,v[2]])),stats:{produced:0,sold:0,imported:0,exported:0,pollution:0,waterUse:0,workforce:0,unemployed:0,operating:0},autoSell:true,lastHour:0,lastDay:0,log:[]});
+function load(){let raw={};try{raw=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{}const s=Object.assign(empty(),raw);s.stock=Object.assign(empty().stock,raw.stock||{});s.prices=Object.assign(empty().prices,raw.prices||{});s.facilities=Array.isArray(raw.facilities)?raw.facilities:[];s.contracts=Array.isArray(raw.contracts)?raw.contracts:[];s.deposits=raw.deposits||{};s.stats=Object.assign(empty().stats,raw.stats||{});if(s.version<2){const map={iron:'iron',oil:'oil',gas:'gas',hydro:'hydro',gasplant:'gasPlant',refinery:'refinery',steel:'steel',appliance:'appliances',water:'water'};s.facilities=s.facilities.map(f=>({...f,type:map[f.type]||f.type}));s.version=2;}return s}
+let S=load(),tab='overview',category='استخراج',engineRegistered=false,renderQueued=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){console.warn('[NC Industry] save failed',e)}}
+function ownedProvince(i){return Array.isArray(g.R)&&g.R[i]&&typeof g.me==='number'&&g.R[i].o===g.me}
+function ownedList(){return Array.isArray(g.R)?g.R.map((r,i)=>r&&r.o===g.me?i:-1).filter(i=>i>=0):[]}
+function selectedProvince(){const i=g.target!==null&&g.target!==undefined?g.target:g.sel;return Number.isInteger(i)&&ownedProvince(i)?i:null}
+function treasury(){return Array.isArray(g.N)&&g.N[g.me]&&Number.isFinite(Number(g.N[g.me].gold))?g.N[g.me]:null}
+function notify(t){if(typeof g.say==='function')g.say(t);else console.info(t)}
+function record(t,sim){S.log.unshift({minute:Math.max(0,Math.floor(sim||0)),text:t});S.log=S.log.slice(0,80);if(NC.Events)NC.Events.emit('industry.log',{text:t,simMinutes:sim||0})}
+function hash(n){let h=2166136261;for(let i=0;i<String(n).length;i++){h^=String(n).charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function ensureDeposit(p){const key=String(p);if(S.deposits[key])return S.deposits[key];const seed=hash('NC-RES-'+key),d={};let x=seed;Object.keys(RES).slice(0,17).forEach((k,i)=>{x=(Math.imul(x,1664525)+1013904223)>>>0;const chance=(x%100);const abundant=['iron','coal','limestone','grain','water'].includes(k);d[k]=chance<(abundant?72:38)?Math.floor(1800+(x%9500)):0});S.deposits[key]=d;return d}
+function facilityDef(id){return CATALOG.find(x=>x.id===id)}
+function facilityCost(f){const d=facilityDef(f.type);return d?d.maint*(f.level||1):0}
+function canBuild(def,p){if(!def||!ownedProvince(p))return 'استان انتخاب‌شده متعلق به کشور تو نیست.';if(!treasury())return 'اطلاعات خزانه در دسترس نیست.';if(treasury().gold<def.cost)return 'طلای کافی برای ساخت این تأسیسات نداری.';if(S.facilities.filter(f=>f.province===p).length>=6)return 'ظرفیت این استان تکمیل شده است.';if(def.resource&&ensureDeposit(p)[def.resource]<=0)return 'این استان ذخیره قابل استخراج از این منبع ندارد.';return ''}
+function build(id){const def=facilityDef(id),p=selectedProvince(),err=canBuild(def,p);if(err)return notify(err);treasury().gold-=def.cost;S.facilities.push({id:'fac-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),type:id,province:p,level:1,active:true,builtAt:NC.Clock?.getState?.().simMinutes||0});record(def.name+' در '+(g.D?.[p]?.name||('استان '+p))+' ساخته شد.',NC.Clock?.getState?.().simMinutes);save();render()}
+function upgrade(id){const f=S.facilities.find(x=>x.id===id);if(!f)return;const cost=Math.ceil((facilityDef(f.type)?.cost||100)*(.65+(f.level||1)*.45));if(!treasury()||treasury().gold<cost)return notify('برای ارتقای تأسیسات طلای کافی نداری.');treasury().gold-=cost;f.level=(f.level||1)+1;record('سطح '+facilityDef(f.type).name+' ارتقا یافت.');save();render()}
+function closeFacility(id){const f=S.facilities.find(x=>x.id===id);if(!f)return;f.active=false;record('فعالیت '+facilityDef(f.type).name+' متوقف شد.');save();render()}
+function activateFacility(id){const f=S.facilities.find(x=>x.id===id);if(!f)return;f.active=true;record('فعالیت '+facilityDef(f.type).name+' از سر گرفته شد.');save();render()}
+function clampStock(){Object.keys(S.stock).forEach(k=>S.stock[k]=Math.max(0,Math.min(99999999,num(S.stock[k]))))}
+function consume(recipe,level){const factor=level||1;for(const [k,v] of Object.entries(recipe||{}))if(num(S.stock[k])<v*factor)return false;for(const [k,v] of Object.entries(recipe||{}))S.stock[k]-=v*factor;return true}
+function addOutput(outputs,level){for(const [k,v] of Object.entries(outputs||{}))S.stock[k]=(S.stock[k]||0)+v*(level||1)}
+function runExtraction(f,def){const deposits=ensureDeposit(f.province),k=def.resource,rate=def.rate*(f.level||1);const available=num(deposits[k]);if(!available)return 0;const q=Math.min(rate,available);deposits[k]-=q;S.stock[k]=(S.stock[k]||0)+q;if(k==='grain'||k==='fish')S.stats.pollution+=0.02*q;else S.stats.pollution+=0.015*q;return q}
+function hourly(context){if(!treasury()||!ownedList().length)return;const owned=new Set(ownedList());const active=S.facilities.filter(f=>f.active!==false&&owned.has(f.province));let made=0,work=0,emissions=0,powerGenerated=0,powerUsed=0,waterUsed=0;
+active.forEach(f=>{const d=facilityDef(f.type);if(!d)return;work+=d.work*(f.level||1);if(d.resource){const q=runExtraction(f,d);made+=q;if(d.resource==='coal'||d.resource==='oil'||d.resource==='gas')emissions+=q*.08;if(d.resource==='timber')S.stats.pollution=Math.max(0,S.stats.pollution-q*.025);}});
+const priority=['solar','wind','hydro','gasPlant','coalPlant'];priority.forEach(id=>active.filter(f=>f.type===id).forEach(f=>{const d=facilityDef(id);if(id==='gasPlant'||id==='coalPlant'){const fuel=id==='gasPlant'?'gas':'coal',need=id==='gasPlant'?8:10;if(num(S.stock[fuel])>=need){S.stock[fuel]-=need;addOutput(d.out,f.level);powerGenerated+=(d.out.power||0)*(f.level||1);emissions+=id==='coalPlant'?2.8:1.2}}else{addOutput(d.out,f.level);powerGenerated+=(d.out.power||0)*(f.level||1)}}));
+active.filter(f=>f.type==='water').forEach(f=>{addOutput({water:25},f.level)});
+active.filter(f=>f.type==='recycling').forEach(f=>{const d=facilityDef(f.type);if(consume(d.recipe,f.level))addOutput(d.out,f.level)});
+const processors=active.filter(f=>{const d=facilityDef(f.type);return d&&d.recipe&&!['gasPlant','coalPlant','recycling'].includes(f.type)}).sort((a,b)=>CATALOG.findIndex(x=>x.id===a.type)-CATALOG.findIndex(x=>x.id===b.type));
+processors.forEach(f=>{const d=facilityDef(f.type),level=f.level||1;if(!consume(d.recipe,level))return;addOutput(d.out,level);made+=Object.values(d.out).reduce((a,b)=>a+b,0)*level;const energy=(d.recipe.power||0)*level;powerUsed+=energy;waterUsed+=(d.recipe.water||0)*level;emissions+=Object.values(d.out).reduce((a,b)=>a+b,0)*.012});
+const farms=active.filter(f=>f.type==='farm');farms.forEach(f=>{const q=CATALOG.find(x=>x.id==='farm').rate*(f.level||1),water=Math.min(S.stock.water,q*.18);S.stock.water-=water;const out=q*(water>=q*.18?1:.55);S.stock.grain+=out;made+=out;waterUsed+=water});
+S.stock.power=Math.max(0,num(S.stock.power)-powerUsed);S.stock.water=Math.max(0,num(S.stock.water)-waterUsed);
+S.stats.produced+=made;S.stats.workforce=work;S.stats.operating=active.length;S.stats.waterUse+=waterUsed;S.stats.pollution=Math.max(0,S.stats.pollution+emissions*.01);S.lastHour=context.simMinutes;clampStock();
+if(context.simMinutes%(6*HOUR)===0)record('گزارش تولید ساعتی: '+fmt(made)+' واحد محصول؛ '+fmt(powerGenerated)+' واحد برق تولید شد.',context.simMinutes);
+}
+function dailyMarket(context){if(!treasury())return;const t=treasury();let revenue=0,expenses=0,delivered=0;
+Object.keys(RES).forEach(k=>{const base=RES[k][2],stock=num(S.stock[k]);const pressure=Math.max(.55,Math.min(1.8,1.15-(stock/1200)));S.prices[k]=Math.max(1,Math.round(base*pressure));});
+S.facilities.filter(f=>f.active!==false&&ownedProvince(f.province)).forEach(f=>{const d=facilityDef(f.type);if(d){expenses+=d.maint*(f.level||1);}});
+expenses+=Math.ceil(S.stats.workforce*.035);
+S.contracts.filter(c=>c.active).forEach(c=>{const q=Math.min(num(S.stock[c.item]),num(c.qty));if(q>0){S.stock[c.item]-=q;const earned=q*S.prices[c.item]*(c.multiplier||1);revenue+=earned;c.delivered=(c.delivered||0)+q;delivered+=q;}});
+if(S.autoSell){Object.keys(RES).forEach(k=>{if(['power','water'].includes(k))return;const reserve=Math.max(30,RES[k][2]*1.5),surplus=Math.max(0,num(S.stock[k])-reserve),q=Math.min(surplus,Math.max(0,Math.floor(surplus*.12)));if(q>0){S.stock[k]-=q;revenue+=q*S.prices[k];S.stats.exported+=q;}});}
+const net=revenue-expenses;t.gold=Math.max(0,Math.floor(t.gold+net));S.stats.sold+=delivered;S.stats.lastRevenue=revenue;S.stats.lastExpenses=expenses;S.stats.lastNet=net;S.stats.pollution=Math.max(0,S.stats.pollution*.985);
+S.lastDay=context.simMinutes;record('تسویه روزانه صنعت: درآمد '+fmt(revenue)+'، هزینه '+fmt(expenses)+'، خالص '+(net<0?'-':'')+fmt(Math.abs(net))+' طلا.',context.simMinutes);save();queueRender();
+}
+function buyResource(k,q){if(!RES[k]||!treasury())return;const amount=Math.max(1,Math.min(500,Math.floor(q||50))),price=S.prices[k]||RES[k][2],cost=amount*price;if(treasury().gold<cost)return notify('خزانه برای این خرید کافی نیست.');treasury().gold-=cost;S.stock[k]=(S.stock[k]||0)+amount;S.stats.imported+=amount;record(fmt(amount)+' واحد '+RES[k][0]+' وارد شد.');save();render()}
+function sellResource(k,q){if(!RES[k]||!treasury())return;const amount=Math.max(1,Math.min(500,Math.floor(q||50)));if(num(S.stock[k])<amount)return notify('موجودی کافی نیست.');S.stock[k]-=amount;const income=amount*(S.prices[k]||RES[k][2]);treasury().gold+=income;S.stats.exported+=amount;record(fmt(amount)+' واحد '+RES[k][0]+' فروخته شد.');save();render()}
+function addContract(id){const b=buyers.find(x=>x.id===id);if(!b)return;if(S.contracts.some(c=>c.id===id&&c.active))return notify('این قرارداد از قبل فعال است.');S.contracts.push({id:b.id,name:b.name,item:b.item,qty:b.qty,active:true,delivered:0,multiplier:1.08});record('قرارداد فروش با '+b.name+' بسته شد.');save();render()}
+function cancelContract(id){S.contracts=S.contracts.filter(c=>c.id!==id);record('قرارداد لغو شد.');save();render()}
+function queueRender(){if(renderQueued)return;renderQueued=true;g.requestAnimationFrame(()=>{renderQueued=false;if(!$('nci-panel').hidden)render()})}
+function render(){const panel=$('nci-panel');if(!panel||panel.hidden)return;const p=selectedProvince(),owned=ownedList(),fac=S.facilities.filter(f=>ownedProvince(f.province)),nav=[['overview','نمای کلی'],['resources','منابع'],['build','تأسیسات'],['facilities','مدیریت'],['market','بازار'],['contracts','قراردادها'],['environment','محیط‌زیست'],['log','گزارش‌ها']];let h='<h3>صنعت، منابع اولیه و زنجیره تأمین</h3><div class="nci-tabs">'+nav.map(x=>'<button data-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div>';
+h+='<p class="nci-note">زمان موتور: '+fmt(NC.Clock?.getState?.().simMinutes||0)+' دقیقه شبیه‌سازی · وضعیت: '+(NC.Clock?.getState?.().paused?'متوقف':'در حال اجرا')+' · استان انتخابی: '+(p===null?'انتخاب نشده':esc(g.D?.[p]?.name||p))+'</p>';
+if(tab==='overview'){h+='<div class="nci-grid">'+[['تأسیسات فعال',fac.filter(f=>f.active!==false).length],['کل تأسیسات',fac.length],['نیروی کار موردنیاز',S.stats.workforce],['آلودگی انباشته',S.stats.pollution.toFixed(1)],['درآمد روز قبل',S.stats.lastRevenue||0],['هزینه روز قبل',S.stats.lastExpenses||0],['خالص روز قبل',S.stats.lastNet||0],['صادرات تجمعی',S.stats.exported]].map(x=>'<div class="nci-card"><small>'+x[0]+'</small><br><b>'+fmt(x[1])+'</b></div>').join('')+'</div><p class="nci-note">زنجیره‌های اصلی: معدن ← ذوب و پالایش ← مواد واسطه‌ای ← کارخانه نهایی ← بازار. تولید هر ساعت شبیه‌سازی و تسویه بازار هر روز انجام می‌شود.</p>'}
+if(tab==='resources'){const groups=[...new Set(Object.values(RES).map(x=>x[1]))];h+=groups.map(group=>'<h4>'+group+'</h4><div class="nci-grid">'+Object.entries(RES).filter(([k,v])=>v[1]===group).map(([k,v])=>'<div class="nci-card"><small>'+v[0]+'</small><br><b>'+fmt(S.stock[k])+'</b><br><small>قیمت: '+fmt(S.prices[k])+' طلا</small></div>').join('')+'</div>').join('')}
+if(tab==='build'){h+='<p class="nci-note">استان انتخابی روی نقشه را انتخاب کن. حداکثر ۶ تأسیسات در هر استان. ذخایر معدنی استان پیش از ساخت بررسی می‌شوند.</p><label>دسته: <select id="nci-category">'+[...new Set(CATALOG.map(x=>x.cat))].map(x=>'<option '+(category===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><div class="nci-grid">'+CATALOG.filter(x=>x.cat===category).map(d=>'<div class="nci-card"><b>'+d.name+'</b><p class="nci-note">'+d.desc+'</p><small>هزینه ساخت: '+fmt(d.cost)+' · نگهداری روزانه: '+fmt(d.maint)+'</small><br><button data-build="'+d.id+'" '+(p===null?'disabled':'')+'>ساخت در استان انتخابی</button></div>').join('')+'</div>'}
+if(tab==='facilities'){h+=fac.map(f=>{const d=facilityDef(f.type);return '<div class="nci-row"><span><b>'+esc(d?.name||f.type)+'</b><br><small>'+esc(g.D?.[f.province]?.name||('استان '+f.province))+' · سطح '+fmt(f.level)+' · '+(f.active===false?'متوقف':'فعال')+'</small></span><span><button data-upgrade="'+f.id+'">ارتقا</button><button data-toggle="'+f.id+'">'+(f.active===false?'فعال‌سازی':'توقف')+'</button></span></div>'}).join('')||'هنوز تأسیساتی نساخته‌ای.'}
+if(tab==='market'){h+='<p class="nci-note">خرید و فروش دستی با قیمت پویای مبتنی بر موجودی. صادرات خودکار مازاد: '+(S.autoSell?'فعال':'غیرفعال')+'</p><button data-auto>'+ (S.autoSell?'غیرفعال‌کردن صادرات خودکار':'فعال‌کردن صادرات خودکار')+'</button>'+Object.entries(RES).map(([k,v])=>'<div class="nci-row"><span>'+v[0]+' · موجودی '+fmt(S.stock[k])+' · قیمت '+fmt(S.prices[k])+'</span><span><button data-buy="'+k+'">خرید ۵۰</button><button data-sell="'+k+'">فروش ۵۰</button></span></div>').join('')}
+if(tab==='contracts'){h+='<h4>قراردادهای فروش</h4>'+buyers.map(b=>'<div class="nci-row"><span><b>'+b.name+'</b><br><small>'+RES[b.item][0]+' · '+fmt(b.qty)+' واحد در روز</small></span><button data-contract="'+b.id+'">بستن قرارداد</button></div>').join('')+'<h4>قراردادهای فعال</h4>'+(S.contracts.map(c=>'<div class="nci-row"><span>'+esc(c.name)+' · تحویل '+fmt(c.delivered||0)+'</span><button data-cancel="'+c.id+'">لغو</button></div>').join('')||'قراردادی فعال نیست.')}
+if(tab==='environment'){h+='<div class="nci-grid">'+[['شاخص آلودگی',S.stats.pollution.toFixed(2)],['مصرف آب تجمعی',fmt(S.stats.waterUse)],['نیروی کار موردنیاز',fmt(S.stats.workforce)],['تأسیسات فعال',fmt(S.stats.operating)]].map(x=>'<div class="nci-card"><small>'+x[0]+'</small><br><b>'+x[1]+'</b></div>').join('')+'</div><p class="nci-note">تولید سوخت فسیلی و فرآوری صنعتی آلودگی ایجاد می‌کند؛ چوب‌برداری و بازیافت بر شاخص اثر می‌گذارند. این شاخص در آینده به سلامت و رضایت جمعیت و قوانین محیط‌زیست متصل می‌شود.</p>'}
+if(tab==='log'){h+=S.log.map(x=>'<div class="nci-row"><small>'+fmt(x.minute)+' دقیقه</small><span>'+esc(x.text)+'</span></div>').join('')||'گزارشی ثبت نشده است.'}
+panel.innerHTML=h}
+$('nci-open').addEventListener('click',()=>{$('nci-panel').hidden=!$('nci-panel').hidden;render()});
+$('nci-panel').addEventListener('change',e=>{if(e.target.id==='nci-category'){category=e.target.value;render()}});
+$('nci-panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab)tab=b.dataset.tab;else if(b.dataset.build)build(b.dataset.build);else if(b.dataset.upgrade)upgrade(b.dataset.upgrade);else if(b.dataset.toggle){const f=S.facilities.find(x=>x.id===b.dataset.toggle);if(f){f.active=f.active===false;record((f.active?'فعال‌سازی ':'توقف ')+(facilityDef(f.type)?.name||f.type));save()}}else if(b.dataset.buy)buyResource(b.dataset.buy,50);else if(b.dataset.sell)sellResource(b.dataset.sell,50);else if(b.dataset.contract)addContract(b.dataset.contract);else if(b.dataset.cancel)cancelContract(b.dataset.cancel);else if(b.dataset.auto)S.autoSell=!S.autoSell;save();render()});
+if(S.nation!==null&&typeof g.me==='number'&&S.nation!==g.me){S=empty()}
+if(typeof g.me==='number')S.nation=g.me;save();
+function register(engine){if(engineRegistered||!engine?.Scheduler)return false;engine.Scheduler.register({id:'industry.hourly',intervalMinutes:HOUR,priority:30,run:hourly});engine.Scheduler.register({id:'industry.daily-market',intervalMinutes:DAY,priority:60,run:dailyMarket});engineRegistered=true;return true}
+g.NC_INDUSTRY_BRIDGE={register,diagnostics(){return {registered:engineRegistered,version:VERSION,facilities:S.facilities.length,active:S.facilities.filter(f=>f.active!==false).length,resources:Object.keys(RES).length,contracts:S.contracts.filter(c=>c.active).length,stock:{...S.stock},stats:{...S.stats},lastHour:S.lastHour,lastDay:S.lastDay}}};
+})(window);
