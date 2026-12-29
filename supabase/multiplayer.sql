@@ -1,4 +1,23 @@
 -- NATIONCRAFT multiplayer lobby migration
+-- Player profiles required by the login and lobby flow.
+create table if not exists public.nc_players(
+ id uuid primary key references auth.users(id) on delete cascade,
+ display_name text not null default 'Player',
+ country_code text not null default 'XX',
+ created_at timestamptz not null default now()
+);
+alter table public.nc_players enable row level security;
+drop policy if exists "player profiles visible to authenticated" on public.nc_players;
+create policy "player profiles visible to authenticated" on public.nc_players
+ for select to authenticated using(true);
+drop policy if exists "players insert own profile" on public.nc_players;
+create policy "players insert own profile" on public.nc_players
+ for insert to authenticated with check(id=auth.uid());
+drop policy if exists "players update own profile" on public.nc_players;
+create policy "players update own profile" on public.nc_players
+ for update to authenticated using(id=auth.uid()) with check(id=auth.uid());
+grant select,insert,update on public.nc_players to authenticated;
+
 -- Run after schema.sql in Supabase SQL Editor. Never expose service_role.
 create extension if not exists pgcrypto;
 create table if not exists public.nc_lobbies(
