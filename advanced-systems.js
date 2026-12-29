@@ -69,6 +69,6 @@ function daily(){
  save();
 }
 try{if(window.NC?.Scheduler&&!window.NC.Scheduler.list().some(x=>x.id==='advanced.daily'))window.NC.Scheduler.register({id:'advanced.daily',intervalMinutes:1440,priority:96,run:daily});}catch{}
-try{window.NC?.Events?.on('game:event',e=>{if(e.payload?.type){} });}catch{}
+try{const originalSay=window.say;if(typeof originalSay==='function'&&!originalSay.__ncJournal){const wrapped=function(message,...args){emit('گزارش بازی',{text:String(message)});return originalSay.call(this,message,...args);};wrapped.__ncJournal=true;window.say=wrapped;}}catch{}
 render();
 })();
