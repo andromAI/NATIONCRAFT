@@ -790,7 +790,8 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
   if(a==='law'){let al=state.alliances.find(x=>x.id===b.dataset.id);if(al){let title=prompt('عنوان لایحه اتحادیه را بنویس:');if(title?.trim()){state.laws.unshift({title:title.trim(),alliance:al.name,yes:1,no:0,members:al.members.length,status:'در حال رأی‌گیری'});log(`لایحه «${title}» در ${al.name} ثبت شد.`)}}}
   save();render();
  });
- const bar=document.querySelector('.bar');const sync=()=>render();$('me')?.addEventListener('change',sync);$('next')?.addEventListener('click',()=>setTimeout(advance,0));$('new')?.addEventListener('click',()=>setTimeout(()=>{state=fresh();save();render()},0));
+ const bar=document.querySelector('.bar');const sync=()=>render();$('me')?.addEventListener('change',sync);$('next')?.addEventListener('click',()=>{if(!window.NC_ECONOMY_ACTIVE)setTimeout(advance,0)});$('new')?.addEventListener('click',()=>setTimeout(()=>{state=fresh();save();render()},0));
+ window.NATIONCRAFT_COMPANY_MARKET={advance:()=>{advance();return {turn:state.turn,index:state.index,companies:state.companies.length}},diagnostics:()=>({turn:state.turn,index:state.index,companies:state.companies.length})};
  render();
 })();
 </script>
