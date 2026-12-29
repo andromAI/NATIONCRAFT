@@ -474,3 +474,18 @@ The module includes:
 The legacy turn income and legacy government expense are guarded while the central economy bridge is active, preventing duplicate income and budget deductions. The old company-exchange Next-turn advance is also guarded. Industry production and daily industrial settlement remain the first stages of the daily pipeline; the company exchange and national tax/fiscal/market settlement run afterward.
 
 Compatibility boundary: the existing company exchange, diplomacy UI, government panel and industry panel remain in place. The new system reads country/province/diplomatic data through a narrow bridge and writes treasury/tax/trade changes through explicit adapter methods. This is still a local-browser simulation; it is not yet server-authoritative or synchronized across online lobby participants. Economy values are gameplay estimates, not real-world national statistics. Browser end-to-end testing is still required.
+
+
+## 21. Alliance governance and regional integration
+
+The global market's former lightweight alliance list has been upgraded into a single consolidated alliance system. The duplicate alliance editor in the national command panel has been removed so that membership and governance are managed in one place.
+
+- Eleven predefined regional and international organizations are migrated without deleting existing membership data.
+- Membership is application-based: the player pays an application fee, the application remains pending, and the simulated member states decide it on a later simulation day. Applications can be cancelled; members can leave.
+- Each organization has a shared treasury, recurring member dues, a rotating chair selected every five simulation days, a policy/rules registry, an application history and a project ledger.
+- Members can contribute to the shared treasury and fund common-market, infrastructure, research and mutual-assistance projects. Funded projects progress through the simulation scheduler and apply bounded economic/activity effects when complete.
+- Members can submit custom or template legislation. Each member receives one vote; the player's vote is explicit, simulated members vote at the deadline, and approved legislation is added to the alliance policy registry.
+- Countries sharing an alliance receive preferential tariffs on bilateral trade. Alliances with explicit common-market or tariff-facilitation rules receive a larger discount; the discount is applied by the national economy trade settlement.
+- The system records decisions and exposes a narrow bridge for economy integration and diagnostics.
+
+The alliance system remains part of the local-browser game save and uses simulated decisions for non-player countries. It is not yet synchronized across online lobby participants or authoritative on a server. Real-world organization names are used as gameplay templates; membership and simulated votes are not live geopolitical data.
