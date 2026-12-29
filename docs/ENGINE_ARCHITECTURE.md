@@ -453,3 +453,23 @@ The legacy industry panel is replaced by a unified industrial simulation module.
 - The panel provides resource inventory, construction, facility management, market trading, contracts, environmental indicators and event history.
 - Old industrial facility identifiers, the legacy fridge inventory key and existing contract records are migrated to the new catalog.
 - Transitional constraints: the player treasury is still the legacy country gold field and industrial persistence remains localStorage. This commit does not claim multiplayer authoritative synchronization or browser end-to-end verification.
+
+
+## 20. National economy and global market integration
+
+The national economy module is loaded by the engine core before the simulation clock starts. It is registered as `economy.daily` at 1,440 simulation minutes with priority 80, after hourly industrial production and the industrial daily settlement.
+
+The module includes:
+
+- National GDP estimates with agriculture, industry, services and household activity components, growth history, unemployment, inflation, consumer price index, and a simulated exchange-rate index.
+- Fiscal policy: tax rate control through the existing game tax variable, configurable budget shares for welfare, infrastructure, education, health, defense and research, public revenue and spending, and daily fiscal balance.
+- Public debt and bond issuance/repayment, a policy interest rate, credit indicator, and debt-service costs.
+- A global commodity market for energy, metals, agriculture, industrial inputs and manufactured goods. Prices respond to aggregate simulated supply/demand with bounded daily volatility.
+- International trade routes that require an existing in-game trade agreement. Routes have daily capacity derived from controlled territory, ports, roads and logistics investments. Import/export settlement uses the validated industry inventory/treasury adapter and global commodity prices with tariffs.
+- Transport and logistics investment projects for roads, rail, ports, warehouses and digital customs. These increase simulated route capacity.
+- Persistent country ledgers, price history, fiscal history, event logs, and settings stored in a versioned localStorage save.
+- A new national economy panel with dashboard, fiscal policy, global market, foreign trade, transport, debt/central-bank and reports tabs.
+
+The legacy turn income is guarded while the central economy bridge is active, preventing the old turn-based income routine from paying the same tax stream a second time. Industry production and daily industrial settlement remain the first stages of the daily pipeline; national tax/fiscal/market settlement runs afterward.
+
+Compatibility boundary: the existing company exchange, diplomacy UI, government panel and industry panel remain in place. The new system reads country/province/diplomatic data through a narrow bridge and writes treasury/tax/trade changes through explicit adapter methods. This is still a local-browser simulation; it is not yet server-authoritative or synchronized across online lobby participants. Economy values are gameplay estimates, not real-world national statistics. Browser end-to-end testing is still required.
