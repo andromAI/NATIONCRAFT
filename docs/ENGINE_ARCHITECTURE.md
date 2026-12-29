@@ -1,7 +1,7 @@
 # Marzban / NATIONCRAFT — Real-Time Simulation Engine Architecture
 
 **Status:** Engine shell implemented in observation mode; gameplay systems not migrated yet  
-**Selected time model:** Real-time with pause and adjustable simulation speed  
+**Selected time model:** Hybrid — continuous clock with discrete system cadences  
 **Repository:** `andromAI/NATIONCRAFT`
 
 ## 1. Architectural goals
@@ -80,7 +80,7 @@ The UI must never become the source of truth. A button asks the command API to p
 
 ### 4.1 Fixed simulation step
 
-Use a fixed simulation step (initial target: 1 simulated hour per engine tick) driven by an accumulator. Browser rendering uses `requestAnimationFrame`, but rendering frequency does not determine economic or demographic outcomes.
+Use a fixed simulation step (initial target: 1 simulated simulation-minute per engine tick) driven by an accumulator. Browser rendering uses `requestAnimationFrame`, but rendering frequency does not determine economic or demographic outcomes. The clock is continuous and pausable; gameplay systems execute only at their declared discrete cadences. This is the hybrid model defined in `docs/GAME_DESIGN_SPEC.md`.
 
 Clock properties:
 
@@ -104,11 +104,11 @@ Initial speed labels can be 1x, 2x, 4x, 8x. A separate pause button sets speed t
 
 ### 4.3 Time units and cadence
 
-The engine clock advances in fixed small steps. Systems declare their cadence and run only when due:
+The engine clock advances in fixed one-minute simulation steps. Systems declare their cadence and run only when due. This separation between continuous clock advancement and discrete system execution is the defining hybrid rule:
 
 | System | Initial cadence |
 |---|---|
-| Clock, scheduled actions, temporary modifiers | Every simulation hour |
+| Clock, scheduled actions, temporary modifiers | Every simulation minute |
 | Resource production and consumption | Every simulation hour |
 | Power/water balance | Every simulation hour |
 | Logistics and deliveries | Every 6 simulation hours |
