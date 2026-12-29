@@ -427,4 +427,15 @@ Safety boundary for this milestone:
 - The UI includes an on-demand engine test report. These are API/structure checks, not a substitute for browser integration testing.
 - No legacy turn timers or gameplay systems have been migrated yet.
 
-Next acceptance gate: verify the panel and test report in a real browser, then compare legacy country/province counts before and after refresh. Only after that should the first economic vertical slice be connected.
+The engine shell is followed by an industrial vertical slice: legacy facilities, stock and contracts are retained, while production is scheduled once per 1,440 simulation minutes through the central scheduler. The old independent industry turn-polling interval has been removed. The current bridge still uses the legacy player treasury and localStorage as transitional adapters; it is not yet a fully canonical or server-authoritative economy.
+
+Next acceptance gate: verify that pause freezes industrial production, one simulated day triggers exactly one production pass, and the legacy turn button no longer triggers an additional industrial pass. Browser integration testing is still required.
+
+
+## 18. Industrial vertical slice — first scheduler integration
+
+- `industry.js` registers `industry.production` with the central scheduler at a cadence of 1,440 simulation minutes (one simulation day).
+- Production is skipped when there is no valid player treasury or no player-owned province.
+- The former independent 650 ms polling loop tied to the legacy turn counter has been removed, preventing double production from both clocks.
+- Existing facility recipes, inventory, contracts, and UI remain in place for compatibility.
+- This is a transitional integration: treasury mutation remains through legacy `N[me]`, and industry persistence remains in localStorage. Canonical world commands, IndexedDB persistence, and online authority are future milestones.
