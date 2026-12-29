@@ -16,6 +16,11 @@
       check("industry resource catalog",Number(NC.Engine?.status?.().industry?.resources||0)>=30);
       check("hourly industry cadence",NC.Scheduler?.list?.().find(x=>x.id==="industry.hourly")?.interval===60);
       check("daily market cadence",NC.Scheduler?.list?.().find(x=>x.id==="industry.daily-market")?.interval===1440);
+      check("population bridge",typeof g.NC_POPULATION_BRIDGE?.register==="function");
+      check("population scheduler registered",NC.Scheduler?.list?.().some(x=>x.id==="population.daily-social")===true);
+      check("population daily cadence",NC.Scheduler?.list?.().find(x=>x.id==="population.daily-social")?.interval===1440);
+      check("population aggregate API",typeof g.NC_POPULATION_BRIDGE?.aggregate==="function");
+      check("population diagnostics",Number.isFinite(g.NC_POPULATION_BRIDGE?.diagnostics?.().provinces));
       check("economy bridge",typeof g.NC_ECONOMY_BRIDGE?.register==="function");
       check("economy scheduler registered",NC.Scheduler?.list?.().some(x=>x.id==="economy.daily")===true);
       check("economy daily cadence",NC.Scheduler?.list?.().find(x=>x.id==="economy.daily")?.interval===1440);
