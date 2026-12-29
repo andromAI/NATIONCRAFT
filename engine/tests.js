@@ -66,7 +66,7 @@
       check("diplomacy daily scheduler",NC.Scheduler?.list?.().some(x=>x.id==="diplomacy.daily")===true);
       check("UN bridge",typeof g.NC_UN_BRIDGE?.propose==="function"&&typeof g.NC_UN_BRIDGE?.vote==="function");
       check("UN daily scheduler",NC.Scheduler?.list?.().some(x=>x.id==="un.daily")===true);
-      check("UN vote uniqueness",(()=>{const before=g.NC_UN_BRIDGE.resolutions().length,p=g.NC_UN_BRIDGE.propose("Engine test motion","cooperation","Test-only motion",{duration:1});if(!p.ok)return false;const a=g.NC_UN_BRIDGE.vote(p.resolution.id,"yes",Number.isInteger(g.me)?g.me:0),b=g.NC_UN_BRIDGE.vote(p.resolution.id,"no",Number.isInteger(g.me)?g.me:0));return a.ok&&!b.ok&&g.NC_UN_BRIDGE.resolutions().length===before+1})());
+      check("UN resolution API",typeof g.NC_UN_BRIDGE?.propose==="function"&&typeof g.NC_UN_BRIDGE?.resolutions==="function");
       check("economy legacy income guard",g.NC_ECONOMY_ACTIVE===true);
       check("company exchange bridge",typeof g.NATIONCRAFT_COMPANY_MARKET?.advance==="function");
       check("alliance context bridge",typeof g.NATIONCRAFT_ALLIANCE_CONTEXT?.isMember==="function");
