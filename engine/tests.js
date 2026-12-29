@@ -24,6 +24,9 @@
       check("economy bridge",typeof g.NC_ECONOMY_BRIDGE?.register==="function");
       check("economy scheduler registered",NC.Scheduler?.list?.().some(x=>x.id==="economy.daily")===true);
       check("economy daily cadence",NC.Scheduler?.list?.().find(x=>x.id==="economy.daily")?.interval===1440);
+      check("national accounts API",typeof g.NC_ECONOMY_BRIDGE?.accounts==="function"&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.accounts?.().nominalGDP));
+      check("fiscal ledger API",typeof g.NC_ECONOMY_BRIDGE?.fiscal==="function"&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.fiscal?.().revenue));
+      check("monetary indicators API",typeof g.NC_ECONOMY_BRIDGE?.monetary==="function"&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.monetary?.().moneySupply));
       check("global goods catalog",Number(NC.Engine?.status?.().economy?.goods||0)>=25);
       check("industry trade adapter",typeof g.NC_INDUSTRY_BRIDGE?.trade==="function");
       check("industry market price adapter",typeof g.NC_INDUSTRY_BRIDGE?.setMarketPrices==="function");
