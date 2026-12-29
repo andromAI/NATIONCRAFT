@@ -14,7 +14,7 @@ function city(i){const r=R[i],war=r.o!==me&&atWar(me,r.o);let x=20,row=0,h='';
  const list=Object.keys(r.b).flatMap(k=>k==='housing'?Array(Math.min(8,+r.b[k])).fill(k):[k]);
  for(const k of list){const[col,w,ht,icon]=LOOK[k]||['#999',50,40,'🏢'];if(x+w>880){x=20;row++}const base=300-row*105;
   h+=`<rect x="${x}" y="${base-ht}" width="${w}" height="${ht}" rx="4" fill="${col}" stroke="#222"/>${[0,1,2].map(j=>`<rect x="${x+6+j*(w-18)/2}" y="${base-ht+8}" width="7" height="9" fill="#ffe9a3"/>`).join('')}<text x="${x+w/2}" y="${base-ht-6}" style="font-size:18px">${icon}</text>`;x+=w+14}
- for(let j=0;j<Math.max(3,Math.min(12,Math.round(r.pop/8)));j++)h+=`<g class="walk" style="animation-duration:${4+j%5}s">${ball(r.o,30+(j*137)%740,325+(j%3)*26,13)}</g>`;
+ // Civilian avatar sprites intentionally removed from the country view.
  for(let j=0;j<Math.min(8,Math.ceil(r.a/12));j++){const sx=40+j*42;h+=ball(r.o,sx,415,11)+`<path d="M${sx-12} 405q12-18 24 0z" fill="#3d5c2e"/><rect x="${sx+9}" y="402" width="3" height="24" fill="#222"/>`}
  for(let j=0;j<Math.min(4,Math.floor(r.a/30)+(r.b.factory?1:0));j++){const tx=470+j*100;h+=`<rect x="${tx}" y="418" width="60" height="14" rx="7" fill="#222"/><rect x="${tx+8}" y="404" width="44" height="16" fill="#587a3a"/><rect x="${tx+18}" y="392" width="24" height="14" rx="5" fill="#46652d"/><rect x="${tx+40}" y="396" width="34" height="5" fill="#222"/>`+ball(r.o,tx+28,388,8)}
  return`<svg viewBox="0 0 900 450" role="img" aria-label="نمای زنده ${D[i].name}"><rect width="900" height="300" fill="${war?'#7a4a46':'#6fb3dc'}"/><rect y="300" width="900" height="150" fill="#6f9f55"/><rect y="370" width="900" height="70" fill="#5b5f66"/>${h}${war?'<text x="450" y="30" style="font-size:22px">🔥 در جنگ 🔥</text>':''}</svg>`}
