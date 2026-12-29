@@ -155,6 +155,8 @@ begin
   v_state:=jsonb_set(v_state,ARRAY['countries',v_target,'treasury'],to_jsonb(coalesce((v_t->>'treasury')::numeric,0)+v_amount),true);
   v_state:=jsonb_set(v_state,ARRAY['countries',v_target,'inventory',v_good],to_jsonb((v_t->'inventory'->>v_good)::numeric-v_quantity),true);
   v_state:=jsonb_set(v_state,ARRAY['countries',v_country,'inventory',v_good],to_jsonb(coalesce((v_c->'inventory'->>v_good)::numeric,0)+v_quantity),true);
+  v_state:=jsonb_set(v_state,ARRAY['countries',v_country,'trade_balance'],to_jsonb(coalesce((v_c->>'trade_balance')::numeric,0)-v_amount),true);
+  v_state:=jsonb_set(v_state,ARRAY['countries',v_target,'trade_balance'],to_jsonb(coalesce((v_t->>'trade_balance')::numeric,0)+v_amount),true);
   v_payload:=v_payload||jsonb_build_object('buyer_country',v_country,'seller_country',v_target,'unit_price',v_price,'total_price',v_amount);
 
  elsif v_action='budget_update' then
@@ -220,7 +222,7 @@ begin
   if v_resolution is null or v_resolution->>'status'<>'pending' then raise exception 'Resolution is not open'; end if;
   if coalesce((v_resolution->'votes'->>v_country),'')<>'' then raise exception 'Your country has already voted'; end if;
   if v_choice not in('yes','no','abstain','veto') then raise exception 'Invalid vote'; end if;
-  if v_choice='veto' and (v_resolution->>'chamber'<>'council' or v_country not in('US','CN','RU','FR','GB')) then raise exception 'Only a permanent council member may veto'; end if;
+  if v_choice='veto' and (v_resolution->>'chamber'<>'council' or (v_country not in('US','CN','RU','FR','GB') and coalesce(v_c->>'name','') not in('ایالات متحده آمریکا','چین','روسیه','فرانسه','بریتانیا','انگلستان'))) then raise exception 'Only a permanent council member may veto'; end if;
   v_state:=jsonb_set(v_state,ARRAY['resolutions',v_id,'votes',v_country],to_jsonb(v_choice),true);
 
  elsif v_action='un_mediation' then
@@ -278,6 +280,11 @@ begin
     end if;
    end if;
   end loop;
+  select coalesce(jsonb_agg(case when m->>'status'='active' then
+   jsonb_set(jsonb_set(m,'{progress}',to_jsonb(least(100,coalesce((m->>'progress')::integer,0)+5)),true),'{status}',to_jsonb(case when coalesce((m->>'progress')::integer,0)+5>=100 then 'completed' else 'active' end),true)
+   else m end order by ord),'[]'::jsonb) into v_array
+  from jsonb_array_elements(coalesce(v_state->'missions','[]'::jsonb)) with ordinality t(m,ord);
+  v_state:=jsonb_set(v_state,'{missions}',coalesce(v_array,'[]'::jsonb),true);
   v_event:=jsonb_build_object('sim_minute',v_minute);
 
  else
