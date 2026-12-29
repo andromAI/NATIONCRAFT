@@ -45,6 +45,14 @@
       check("trade restriction policy",typeof g.NC_ECONOMY_BRIDGE?.tradePolicy==="function"&&Array.isArray(g.NC_ECONOMY_BRIDGE?.tradePolicy?.().embargoes));
       check("NPC trade inventory",typeof g.NC_ECONOMY_BRIDGE?.countryTradeStock==="function"&&typeof g.NC_ECONOMY_BRIDGE?.countryTradeStock?.(0)==="object");
       check("trade contract diagnostics",Number.isFinite(g.NC_ECONOMY_BRIDGE?.diagnostics?.().activeContracts)&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.diagnostics?.().pendingShipments));
+      check("utilities bridge",typeof g.NC_UTILITIES_BRIDGE?.register==="function"&&Number.isFinite(g.NC_UTILITIES_BRIDGE?.diagnostics?.().power?.reliability));
+      check("utilities scheduler registered",NC.Scheduler?.list?.().some(x=>x.id==="utilities.daily")===true);
+      check("infrastructure bridge",typeof g.NC_INFRA_BRIDGE?.start==="function"&&typeof g.NC_INFRA_BRIDGE?.capacity==="function");
+      check("infrastructure scheduler registered",NC.Scheduler?.list?.().some(x=>x.id==="infrastructure.daily")===true);
+      check("company bridge",typeof g.NC_COMPANY_BRIDGE?.advance==="function"&&g.NC_COMPANY_BRIDGE?.list?.().length>=1000);
+      check("company scheduler registered",NC.Scheduler?.list?.().some(x=>x.id==="companies.daily")===true);
+      check("industry resource transaction API",typeof g.NC_INDUSTRY_BRIDGE?.consumeResources==="function"&&typeof g.NC_INDUSTRY_BRIDGE?.addResources==="function");
+      check("infrastructure affects logistics capacity",Number.isFinite(g.NC_INFRA_BRIDGE?.capacity?.(Number.isInteger(g.me)?g.me:0,"land")));
       check("economy legacy income guard",g.NC_ECONOMY_ACTIVE===true);
       check("company exchange bridge",typeof g.NATIONCRAFT_COMPANY_MARKET?.advance==="function");
       check("alliance context bridge",typeof g.NATIONCRAFT_ALLIANCE_CONTEXT?.isMember==="function");
