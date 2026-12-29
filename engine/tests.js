@@ -22,6 +22,8 @@
       check("global goods catalog",Number(NC.Engine?.status?.().economy?.goods||0)>=25);
       check("industry trade adapter",typeof g.NC_INDUSTRY_BRIDGE?.trade==="function");
       check("economy legacy income guard",g.NC_ECONOMY_ACTIVE===true);
+      check("company exchange bridge",typeof g.NATIONCRAFT_COMPANY_MARKET?.advance==="function");
+      check("economy settles after industry market",NC.Scheduler?.list?.().find(x=>x.id==="economy.daily")?.priority>NC.Scheduler?.list?.().find(x=>x.id==="industry.daily-market")?.priority);
       const failed=checks.filter(x=>!x.passed).length;
       return {passed:checks.length-failed,failed,total:checks.length,checks};
     }
