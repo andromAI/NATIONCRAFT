@@ -31,6 +31,9 @@
       check("alliance context bridge",typeof g.NATIONCRAFT_ALLIANCE_CONTEXT?.isMember==="function");
       check("alliance preferential trade adapter",typeof g.NATIONCRAFT_ALLIANCE_CONTEXT?.tradeDiscount==="function");
       check("alliance diagnostics",Number(g.NATIONCRAFT_ALLIANCE_CONTEXT?.diagnostics?.().alliances||0)>=10);
+      check("UN context bridge",typeof g.NATIONCRAFT_UN_CONTEXT?.isMember==="function");
+      check("UN council membership",g.NATIONCRAFT_UN_CONTEXT?.councilMembers?.().length===15);
+      check("UN diagnostics",Number(g.NATIONCRAFT_UN_CONTEXT?.diagnostics?.().members||0)>=10);
       check("economy settles after industry market",NC.Scheduler?.list?.().find(x=>x.id==="economy.daily")?.priority>NC.Scheduler?.list?.().find(x=>x.id==="industry.daily-market")?.priority);
       const failed=checks.filter(x=>!x.passed).length;
       return {passed:checks.length-failed,failed,total:checks.length,checks};
