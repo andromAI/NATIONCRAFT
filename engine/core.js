@@ -1,6 +1,6 @@
 (function(g){
   const NC=g.NC=g.NC||{};
-  let booted=false,stepsSinceSnapshot=0,legacyUnsubscribe=null;
+  let booted=false,stepsSinceSnapshot=0;
   function refreshLegacy(){const adapter=NC.Adapters?.Legacy;if(adapter?.available())NC.World.refresh(adapter.read());}
   function onStep(step){
     NC.World.updateClock(NC.Clock.getState());
@@ -14,14 +14,13 @@
     boot(){
       if(booted)return this.status();booted=true;
       refreshLegacy();
-      legacyUnsubscribe=NC.Events.on("*",e=>NC.World.addEvent(e));
       NC.Clock.start(onStep);
       NC.Events.emit("engine:ready",{version:this.version,mode:"observation"});
       return this.status();
     },
     refresh(){refreshLegacy();return NC.World.getState();},
     status(){return {booted,version:this.version,mode:"observation",clock:NC.Clock.getState(),world:NC.World.diagnostics(),systems:NC.Scheduler.list()};},
-    shutdown(){NC.Clock.stop();booted=false;if(legacyUnsubscribe)legacyUnsubscribe();legacyUnsubscribe=null;return true;}
+    shutdown(){NC.Clock.stop();booted=false;return true;}
   };
   const originalEmit=NC.Events.emit;
   NC.Events.emit=function(type,payload){const event=originalEmit(type,payload);if(type!=="engine:step")NC.World.addEvent(event);return event;};
