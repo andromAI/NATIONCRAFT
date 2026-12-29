@@ -503,3 +503,17 @@ The national/global command center now includes a dedicated United Nations panel
 - Session history, resolution records, mission progress and the fund persist in the existing game save. A narrow NATIONCRAFT_UN_CONTEXT bridge exposes membership, council composition and diagnostics.
 
 This is an offline/local-browser simulation. UN membership, rotating seats, AI votes and decisions are game abstractions, not live UN data. Online shared voting and server-authoritative resolution state are not implemented by this change. The feature intentionally models diplomatic, economic and humanitarian outcomes rather than operational military activity.
+
+
+## 23. Authoritative shared multiplayer world
+
+The online lobby now has a separate server-authoritative world state in Supabase (`nc_worlds`) and an append-only revision event log (`nc_world_events`). The migration is `supabase/shared_world.sql` and must be run after `supabase/multiplayer.sql`.
+
+- A started lobby is initialized once by its host. The seed contains only the countries selected by actual lobby members, with server-owned treasury, inventories, budget allocations and market prices.
+- Every mutation is a `nc_world_command` RPC. It locks the world row, checks the expected revision, verifies the authenticated player belongs to the lobby and resolves the player's country from the membership table. Stale clients receive a revision conflict and must reload before retrying.
+- Implemented shared commands: treasury transfers, server-priced goods trades with inventory and treasury settlement, national budget updates, alliance creation/join/leave/contributions, UN resolution proposals and votes, humanitarian-fund allocation, mediation requests, and host-controlled pause/speed/tick.
+- Supabase Realtime publishes world revisions to all lobby members. A client module (`multiplayer-world.js`) displays the shared economy/diplomacy panel and listens for updates. Lobby session metadata is exposed by `NC_LOBBY_API`; the shared world bridge is `NC_SHARED_WORLD`.
+- Only the lobby host can control and advance the shared clock. It starts paused; while running, the host batches simulation minutes to reduce database writes. Mission progress and resolution deadlines are processed in the server RPC.
+- RLS permits lobby members to read their world and event log; direct client writes are revoked. Mutations are constrained to the RPC action whitelist. No service-role key is shipped to the browser.
+
+Scope and limitations: this is the first authoritative online economy/diplomacy layer, not yet a full migration of every legacy offline subsystem. The shared world currently models participating lobby countries, not every AI country on the world map. Existing offline market, industry and alliance saves remain local and are not automatically imported. Run the new SQL migration in Supabase before testing online; browser-to-Supabase integration has not been executed in this change.
