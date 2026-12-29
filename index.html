@@ -777,17 +777,17 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
   if(resolution.status!=='در حال رأی‌گیری'||state.turn<resolution.deadline)return;
   const chamber=resolution.chamber==='council'?'council':'assembly';
   if(chamber==='assembly'){
-   state.un.members.forEach(country=>{if(!resolution.votes[country])resolution.votes[country]=unCountryVote(country,resolution)});
+   state.un.members.forEach(country=>{if(country!==playerCountry()&&!resolution.votes[country])resolution.votes[country]=unCountryVote(country,resolution)});
    const yes=Object.values(resolution.votes).filter(v=>v==='yes').length,no=Object.values(resolution.votes).filter(v=>v==='no').length;
    resolution.yes=yes;resolution.no=no;resolution.status=yes>state.un.members.length/2?'تصویب شد':'رد شد';
   }else{
    const council=unCouncil();
-   council.forEach(country=>{if(!resolution.councilVotes[country])resolution.councilVotes[country]=unCountryVote(country,resolution)});
+   council.forEach(country=>{if(country!==playerCountry()&&!resolution.councilVotes[country])resolution.councilVotes[country]=unCountryVote(country,resolution)});
    const veto=state.un.permanent.find(country=>resolution.councilVotes[country]==='veto');
    const yes=Object.values(resolution.councilVotes).filter(v=>v==='yes').length;
    const no=Object.values(resolution.councilVotes).filter(v=>v==='no').length;
    resolution.yes=yes;resolution.no=no;resolution.veto=veto||'';
-   resolution.status=veto?'رد شد با وتو':yes>=9&&no===0?'تصویب شد':'رد شد';
+   resolution.status=veto?'رد شد با وتو':yes>=9?'تصویب شد':'رد شد';
   }
   if(resolution.status==='تصویب شد'){
    if(resolution.kind==='humanitarian'){state.un.fund+=80;state.un.missions.push({name:resolution.title,type:'humanitarian',progress:0,status:'در حال اجرا',turn:state.turn});}
@@ -801,7 +801,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
   state.un.resolutions.forEach(unFinishResolution);
   state.un.missions.filter(x=>x.status==='در حال اجرا').forEach(m=>{
    m.progress=Math.min(100,(m.progress||0)+20);
-   if(m.progress>=100){m.status='تکمیل شد';unLog('برنامه «'+m.name+'» تکمیل شد.')}
+   if(m.progress>=100){m.status='تکمیل شد';const affected=Array.isArray(m.countries)&&m.countries.length?m.countries:state.un.members;affected.forEach(country=>{const stats=state.countryActivity?.[country];if(!stats)return;if(m.type==='humanitarian'||m.type==='health'||m.type==='mediation')stats.stability=clamp((Number(stats.stability)||50)+0.8,10,100);if(m.type==='education')stats.growth=clamp((Number(stats.growth)||0)+0.15,-12,15);if(m.type==='trade')stats.trade=clamp((Number(stats.trade)||50)+0.8,5,100);if(m.type==='climate')stats.activity=clamp((Number(stats.activity)||50)+0.4,10,100)});unLog('برنامه «'+m.name+'» تکمیل شد.')}
   });
   state.un.members.forEach(country=>{
    const stats=state.countryActivity?.[country];if(!stats)return;
@@ -830,6 +830,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
    html+='<div class="mz-note">پایان رأی‌گیری: نوبت '+fmt(res.deadline)+'</div></div>';
   });
   html+='</div><div class="mz-grid"><div class="mz-box"><h3>🤝 میانجی‌گری و حل اختلاف</h3><p class="mz-note">ثبت درخواست میانجی‌گری میان کشورها و پیگیری روند گفت‌وگو؛ بدون شبیه‌سازی عملیات نظامی.</p><select id="un-party-a" class="mz-field">'+members.map(x=>'<option>'+allianceEsc(x)+'</option>').join('')+'</select><select id="un-party-b" class="mz-field">'+members.filter(x=>x!==playerCountry()).map(x=>'<option>'+allianceEsc(x)+'</option>').join('')+'</select><button data-act="un-mediate">ثبت درخواست میانجی‌گری · ۵۰ طلا</button></div><div class="mz-box"><h3>🕊️ برنامه‌های امدادی و توسعه‌ای</h3><div class="mz-note">برنامه‌ها پس از تصویب قطعنامه، مرحله‌به‌مرحله پیشرفت می‌کنند.</div>'+state.un.missions.slice(-6).reverse().map(m=>'<div class="mz-row"><span>'+allianceEsc(m.name)+'</span><b>'+fmt(m.progress)+'٪ · '+allianceEsc(m.status)+'</b></div>').join('')+'</div></div>';
+  html+='<div class="mz-box"><h3>🕊️ تخصیص صندوق همیاری</h3><p class="mz-note">با تصویب برنامه بشردوستانه، منابع صندوق به برنامه‌های امدادی اختصاص می‌یابد.</p><select id="un-aid-country" class="mz-field">'+members.map(x=>'<option>'+allianceEsc(x)+'</option>').join('')+'</select><button data-act="un-aid">تخصیص ۶۰ طلا از صندوق</button></div>';
   html+='<div class="mz-box"><h3>📰 گزارش جلسات سازمان ملل</h3>'+state.un.history.slice(0,12).map(x=>'<div class="mz-row"><span>'+allianceEsc(x.text)+'</span><small>نوبت '+fmt(x.turn)+'</small></div>').join('')+'</div>';
   c.innerHTML=html;
  }
@@ -962,11 +963,12 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
     unLog('رأی '+playerCountry()+' برای «'+res.title+'» ثبت شد.');
    }
   }
+  if(a==='un-aid'){const country=$('un-aid-country')?.value;if(!country||state.un.fund<60){alert('صندوق همیاری حداقل به ۶۰ طلا نیاز دارد.');return}state.un.fund-=60;state.un.missions.push({name:'بسته کمک بشردوستانه برای '+country,type:'humanitarian',countries:[country],progress:0,status:'در حال اجرا',turn:state.turn});unLog('بسته کمک بشردوستانه برای '+country+' از صندوق تأمین شد.');}
   if(a==='un-mediate'){
    const first=$('un-party-a')?.value,second=$('un-party-b')?.value;
    if(!first||!second||first===second){alert('دو کشور متفاوت انتخاب کن.');return}
    if(!spend(50)){alert('برای میانجی‌گری ۵۰ طلا لازم است.');return}
-   state.un.missions.push({name:'میانجی‌گری میان '+first+' و '+second,type:'mediation',progress:0,status:'در حال اجرا',turn:state.turn});
+   state.un.missions.push({name:'میانجی‌گری میان '+first+' و '+second,type:'mediation',countries:[first,second],progress:0,status:'در حال اجرا',turn:state.turn});
    unLog('درخواست میانجی‌گری میان '+first+' و '+second+' ثبت شد.');
   }
 
@@ -975,6 +977,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
  });
  const bar=document.querySelector('.bar');const sync=()=>render();$('me')?.addEventListener('change',sync);$('next')?.addEventListener('click',()=>{if(!window.NC_ECONOMY_ACTIVE)setTimeout(advance,0)});$('new')?.addEventListener('click',()=>setTimeout(()=>{state=fresh();save();render()},0));
  window.NATIONCRAFT_COMPANY_MARKET={advance:()=>{advance();return {turn:state.turn,index:state.index,companies:state.companies.length}},diagnostics:()=>({turn:state.turn,index:state.index,companies:state.companies.length})};
+ window.NATIONCRAFT_UN_CONTEXT={isMember:country=>state.un.members.includes(String(country)),councilMembers:()=>unCouncil().slice(),diagnostics:()=>({members:state.un.members.length,councilMembers:unCouncil().length,resolutions:state.un.resolutions.length,activeResolutions:state.un.resolutions.filter(x=>x.status==='در حال رأی‌گیری').length,missions:state.un.missions.length,fund:state.un.fund})};
  window.NATIONCRAFT_ALLIANCE_CONTEXT={isMember:country=>state.alliances.some(a=>a.members.includes(String(country))),tradeDiscount:(countryA,countryB)=>{if(!countryA||!countryB)return 0;const shared=state.alliances.filter(a=>a.members.includes(String(countryA))&&a.members.includes(String(countryB)));return shared.length?(shared.some(a=>a.rules.some(x=>/بازار واحد|کاهش تعرفه|تعرفه ترجیحی|تسهیل گمرک|تسهیل تجارت/.test(x))||a.projects.some(p=>p.type==='trade'&&p.status==='تکمیل شد'))?.35:.2):0},diagnostics:()=>({alliances:state.alliances.length,memberships:state.alliances.filter(a=>a.members.includes(playerCountry())).length,pending:state.alliances.reduce((n,a)=>n+a.applications.filter(x=>x.status==='در انتظار').length,0),activeVotes:state.laws.filter(x=>x.status==='در حال رأی‌گیری').length})};
  render();
 })();
