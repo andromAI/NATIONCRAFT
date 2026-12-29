@@ -28,6 +28,9 @@
       check("bilateral trade diagnostics",Number.isFinite(g.NC_ECONOMY_BRIDGE?.diagnostics?.().tradeBalance)&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.diagnostics?.().tradeVolume));
       check("economy legacy income guard",g.NC_ECONOMY_ACTIVE===true);
       check("company exchange bridge",typeof g.NATIONCRAFT_COMPANY_MARKET?.advance==="function");
+      check("alliance context bridge",typeof g.NATIONCRAFT_ALLIANCE_CONTEXT?.isMember==="function");
+      check("alliance preferential trade adapter",typeof g.NATIONCRAFT_ALLIANCE_CONTEXT?.tradeDiscount==="function");
+      check("alliance diagnostics",Number(g.NATIONCRAFT_ALLIANCE_CONTEXT?.diagnostics?.().alliances||0)>=10);
       check("economy settles after industry market",NC.Scheduler?.list?.().find(x=>x.id==="economy.daily")?.priority>NC.Scheduler?.list?.().find(x=>x.id==="industry.daily-market")?.priority);
       const failed=checks.filter(x=>!x.passed).length;
       return {passed:checks.length-failed,failed,total:checks.length,checks};
