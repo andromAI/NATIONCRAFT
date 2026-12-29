@@ -118,7 +118,7 @@ begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  select l.* into v_lobby from public.nc_lobbies l where l.id=p_lobby and l.status='started';
  select m.country_code into v_country from public.nc_lobby_players m where m.lobby_id=p_lobby and m.user_id=auth.uid();
- if v_country is null then raise exception 'You are not an active player in this started lobby'; end if;
+ if v_lobby.id is null or v_country is null then raise exception 'You are not an active player in this started lobby'; end if;
  v_country:=upper(trim(v_country));
  select * into v_world from public.nc_worlds where lobby_id=p_lobby for update;
  if v_world.lobby_id is null then raise exception 'Shared world is not initialized; lobby host must initialize it'; end if;
@@ -258,7 +258,7 @@ begin
   v_minute:=v_minute+v_amount::bigint;
   v_clock:=jsonb_set(v_clock,'{sim_minute}',to_jsonb(v_minute),true);
   v_state:=jsonb_set(v_state,'{clock}',v_clock,true);
-  v_members:=jsonb_object_length(v_state->'countries');
+  select count(*) into v_members from jsonb_object_keys(v_state->'countries');
   for v_pair in select key,value from jsonb_each(coalesce(v_state->'resolutions','{}'::jsonb)) loop
    v_resolution:=v_pair.value;
    if v_resolution->>'status'='pending' and (v_resolution->>'deadline_minute')::bigint<=v_minute then
