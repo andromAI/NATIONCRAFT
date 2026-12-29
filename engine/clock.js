@@ -20,5 +20,6 @@
     setSimMinutes(value){const n=Math.max(0,Math.floor(Number(value)||0));simMinutes=n;accumulator=0;},
     onStep(fn){stepHandler=typeof fn==="function"?fn:()=>{};}
   };
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&running&&!paused)api.pause();});
   NC.Clock=api;
 })(window);
