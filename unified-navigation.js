@@ -18,6 +18,7 @@ const entries=[
  ['features','📰 رویدادها و امکانات','روابط بین‌الملل']
 ];
 const groups=['مدیریت کشور','اقتصاد و توسعه','روابط بین‌الملل'];
+const keywords={industry:'معدن کارخانه تولید مواد اولیه انبار منابع پالایشگاه صادرات واردات',infrastructure:'جاده راه آهن بندر فرودگاه بیمارستان مدرسه پروژه',utilities:'برق آب انرژی اینترنت خدمات',economy:'بازار تجارت قرارداد صادرات واردات قیمت',companies:'شرکت سهام بورس سرمایه گذاری',population:'جمعیت اشتغال رفاه خانوار مهاجرت',government:'دولت وزارتخانه انتخابات سیاست',diplomacy:'اتحاد پیمان روابط خارجی',un:'سازمان ملل رای گیری قطعنامه',culture:'هنر زبان میراث فرهنگ'};
 const byId=id=>document.getElementById(id);
 let hub=null,nav=null,host=null,content=null,active='government',observer=null,navObserver=null;
 const panelFor={
@@ -87,7 +88,7 @@ function buildMenu(){
   const summary=document.createElement('summary');summary.textContent=(group==='مدیریت کشور'?'▾ ':group==='اقتصاد و توسعه'?'▾ ':'▾ ')+group;d.append(summary);
   const list=document.createElement('div');list.className='nc-menu-items';
   for(const item of entries.filter(x=>x[2]===group)){
-   const b=document.createElement('button');b.type='button';b.dataset.menuId=item[0];b.textContent=item[1];b.classList.toggle('active',active===item[0]);
+   const b=document.createElement('button');b.type='button';b.dataset.menuId=item[0];b.dataset.search=(item[1]+' '+(keywords[item[0]]||'')).toLocaleLowerCase();b.textContent=item[1];b.classList.toggle('active',active===item[0]);
    b.addEventListener('click',()=>openEntry(item[0]));list.append(b);
   }
   d.append(list);groupRoot.append(d);
@@ -105,7 +106,7 @@ function filterMenus(value){
  const q=String(value||'').trim().toLocaleLowerCase();
  const root=byId('nc-menu-groups');if(!root)return;
  root.querySelectorAll('details').forEach(d=>{
-  let shown=0;d.querySelectorAll('button').forEach(b=>{const ok=!q||b.textContent.toLocaleLowerCase().includes(q);b.hidden=!ok;if(ok)shown++;});
+  let shown=0;d.querySelectorAll('button').forEach(b=>{const ok=!q||(b.dataset.search||b.textContent).toLocaleLowerCase().includes(q);b.hidden=!ok;if(ok)shown++;});
   d.hidden=shown===0;d.open=!!q||d.dataset.group==='اقتصاد و توسعه';
  });
 }
