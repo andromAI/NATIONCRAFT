@@ -64,10 +64,25 @@ const Resources={
 };
 NC.Ledger=Ledger;
 NC.Resources=Resources;
+let societyDay=-1,societyLast=null;
+function integrateSociety(ctx){
+ const day=Math.floor(num(ctx?.simMinutes)/1440);if(day<=societyDay)return;
+ const id=Number.isInteger(g.me)?g.me:0,pop=g.NC_POPULATION_BRIDGE?.aggregate?.(id),util=g.NC_UTILITIES_BRIDGE?.diagnostics?.(),economy=g.NC_ECONOMY_BRIDGE,industry=g.NC_INDUSTRY_BRIDGE?.diagnostics?.();
+ if(!pop||!util)return;
+ const utilityReliability=(num(util.power?.reliability)+num(util.water?.reliability))/2;
+ const serviceAccess=(num(pop.food)+num(pop.water)+num(pop.electricity)+num(pop.health)+num(pop.education)+num(pop.transport))/6;
+ const metrics={population:num(pop.population),employmentRate:num(pop.employmentRate),unemploymentRate:num(pop.unemploymentRate),poverty:num(pop.poverty),satisfaction:num(pop.satisfaction),qualityOfLife:num(pop.qualityOfLife),serviceAccess,utilityReliability,powerReliability:num(util.power?.reliability),waterReliability:num(util.water?.reliability),gdp:num(economy?.accounts?.(id)?.nominalGDP),taxRevenue:num(economy?.fiscal?.(id)?.revenue),industrialFacilities:num(industry?.active)};
+ const gov=g.NC_GOVERNMENT_BRIDGE?.recordOutcomes?.(id,metrics,day);
+ const cult=g.NC_CULTURE_BRIDGE?.recordOutcomes?.(id,{...metrics,governmentTrust:num(g.NC_GOVERNMENT_BRIDGE?.get?.(id)?.trust)},day);
+ societyDay=day;societyLast={day,countryId:id,metrics,government:gov,culture:cult};
+ emit("society:daily",copy(societyLast));
+}
+NC.Society={step:integrateSociety,diagnostics(){return copy(societyLast||{day:societyDay,ready:false})}};
 NC.Integration={
+ register(){if(NC.Scheduler&&!NC.Scheduler.list().some(x=>x.id==="integration.society"))NC.Scheduler.register({id:"integration.society",intervalMinutes:1440,priority:95,run:integrateSociety});Ledger.install();return true},
  bridges(){const map={industry:'NC_INDUSTRY_BRIDGE',economy:'NC_ECONOMY_BRIDGE',population:'NC_POPULATION_BRIDGE',utilities:'NC_UTILITIES_BRIDGE',infrastructure:'NC_INFRA_BRIDGE',companies:'NC_COMPANY_BRIDGE',government:'NC_GOVERNMENT_BRIDGE',culture:'NC_CULTURE_BRIDGE',diplomacy:'NC_DIPLOMACY_BRIDGE',un:'NC_UN_BRIDGE'};return Object.entries(map).map(([id,key])=>({id,available:!!g[key]}))},
  snapshot(){const ctx=g.NATIONCRAFT_MARKET_CONTEXT;try{return copy(ctx?.snapshot?.()||null)}catch(e){return null}},
- diagnostics(){return {ledger:Ledger.diagnostics(),bridges:this.bridges(),commandBus:NC.Commands?.diagnostics?.()||null}}
+ diagnostics(){return {ledger:Ledger.diagnostics(),resources:Resources.diagnostics(),society:NC.Society?.diagnostics?.()||null,bridges:this.bridges(),commandBus:NC.Commands?.diagnostics?.()||null}}
 };
 function boot(){Ledger.install();emit('integration:ready',NC.Integration.diagnostics());}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
