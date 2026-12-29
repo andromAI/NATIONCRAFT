@@ -78,6 +78,7 @@ window.NC_WORLD_GEOGRAPHY = {
     countryId: "country-code",
     name: "Province name",
     geometry: { type: "Polygon|MultiPolygon", coordinates: [] },
+    mapPath: "SVG path in the existing world-map viewBox coordinate system",
     population: 0,
     resourceIndex: 0,
     energyCapacity: 0,
@@ -101,7 +102,7 @@ window.NC_WORLD_GEOGRAPHY = {
 };
 ```
 
-- `geometry` باید هندسه واقعی و دارای منبع/مجوز باشد؛ مختصات نمونه در این قرارداد فقط placeholder هستند و نباید به‌عنوان داده جغرافیایی بارگذاری شوند.
+- `geometry` باید هندسه واقعی و دارای منبع/مجوز باشد؛ مختصات نمونه در این قرارداد فقط placeholder هستند و نباید به‌عنوان داده جغرافیایی بارگذاری شوند. `mapPath` مسیر SVG ازپیش‌پروژه‌شده در مختصات viewBox نقشه است و فقط پس از اعتبارسنجی هندسه/منبع ساخته می‌شود.
 - `countryId` باید با کد پایدار کشور در داده بازی تطبیق کند؛ نام نمایشی کلید ارتباطی نیست.
 - هر مقدار استانی/شهری باید `sourceType`، منبع، تاریخ و کیفیت داده داشته باشد. داده ناموجود، صفر واقعی محسوب نمی‌شود.
 - لایه‌های بدون داده با وضعیت «داده موجود نیست» نمایش داده می‌شوند؛ مقادیر کشور از روی یک نمونه استانی حدس زده نمی‌شوند.
