@@ -427,7 +427,7 @@ Safety boundary for this milestone:
 - The UI includes an on-demand engine test report. These are API/structure checks, not a substitute for browser integration testing.
 - No legacy turn timers or gameplay systems have been migrated yet.
 
-The engine shell is followed by an industrial vertical slice: legacy facilities, stock and contracts are retained, while production is scheduled once per 1,440 simulation minutes through the central scheduler. The old independent industry turn-polling interval has been removed. The current bridge still uses the legacy player treasury and localStorage as transitional adapters; it is not yet a fully canonical or server-authoritative economy.
+The industrial system has since been expanded into a complete resource and production module. It models province deposits, extraction, power and water utilities, intermediate processing, finished goods, workforce demand, maintenance, pollution, dynamic prices, imports/exports and supply contracts. Hourly production and daily market settlement run through the central scheduler. Legacy inventory, facilities and contracts are migrated where possible. The player treasury and industry save still use legacy N[me] and localStorage adapters, so this is not yet a fully canonical or server-authoritative economy.
 
 Next acceptance gate: verify that pause freezes industrial production, one simulated day triggers exactly one production pass, and the legacy turn button no longer triggers an additional industrial pass. Browser integration testing is still required.
 
@@ -439,3 +439,17 @@ Next acceptance gate: verify that pause freezes industrial production, one simul
 - The former independent 650 ms polling loop tied to the legacy turn counter has been removed, preventing double production from both clocks.
 - Existing facility recipes, inventory, contracts, and UI remain in place for compatibility.
 - This is a transitional integration: treasury mutation remains through legacy `N[me]`, and industry persistence remains in localStorage. Canonical world commands, IndexedDB persistence, and online authority are future milestones.
+
+
+## 19. Full industry and raw-materials implementation
+
+The legacy industry panel is replaced by a unified industrial simulation module.
+
+- Resource catalog covers mineral ores, fossil energy, agricultural and biological inputs, utilities, intermediate materials and finished goods.
+- Each province receives a deterministic deposit profile, stored per game save; extraction consumes finite deposits.
+- The facility catalog covers mines, oil and gas fields, farms, fisheries, renewable and thermal power, water treatment, smelting, refining, chemicals, fertilizer, cement, electronics, batteries, machinery, vehicles, appliances, food, paper, textiles, glass and recycling.
+- Recipes consume input stock and utilities before output is added; facilities operate only while their province remains owned and the facility is active.
+- Hourly extraction, utilities and industrial processing are scheduled at 60 simulation minutes. Daily market pricing, contract fulfillment, automatic surplus exports and maintenance settlement run at 1,440 simulation minutes.
+- The panel provides resource inventory, construction, facility management, market trading, contracts, environmental indicators and event history.
+- Old industrial facility identifiers, the legacy fridge inventory key and existing contract records are migrated to the new catalog.
+- Transitional constraints: the player treasury is still the legacy country gold field and industrial persistence remains localStorage. This commit does not claim multiplayer authoritative synchronization or browser end-to-end verification.
