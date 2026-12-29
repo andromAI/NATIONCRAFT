@@ -116,9 +116,8 @@ declare
  v_event jsonb;
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
- select m.country_code,l.host_id into v_country,v_lobby.host_id
- from public.nc_lobby_players m join public.nc_lobbies l on l.id=m.lobby_id
- where m.lobby_id=p_lobby and m.user_id=auth.uid() and l.status='started';
+ select l.* into v_lobby from public.nc_lobbies l where l.id=p_lobby and l.status='started';
+ select m.country_code into v_country from public.nc_lobby_players m where m.lobby_id=p_lobby and m.user_id=auth.uid();
  if v_country is null then raise exception 'You are not an active player in this started lobby'; end if;
  v_country:=upper(trim(v_country));
  select * into v_world from public.nc_worlds where lobby_id=p_lobby for update;
@@ -176,15 +175,15 @@ begin
 
  elsif v_action='alliance_join' then
   v_id:=coalesce(v_payload->>'alliance_id','');
-  if not exists(select 1 from jsonb_array_elements(coalesce(v_state->'alliances','[]'::jsonb)) a where a->>'id'=v_id and a->>'status'='active') then raise exception 'Alliance not found'; end if;
-  if exists(select 1 from jsonb_array_elements(v_state->'alliances') a where a->>'id'=v_id and a->'members' ? v_country) then raise exception 'Already an alliance member'; end if;
+  if not exists(select 1 from jsonb_array_elements(coalesce(v_state->'alliances','[]'::jsonb)) as t(a) where a->>'id'=v_id and a->>'status'='active') then raise exception 'Alliance not found'; end if;
+  if exists(select 1 from jsonb_array_elements(v_state->'alliances') as t(a) where a->>'id'=v_id and a->'members' ? v_country) then raise exception 'Already an alliance member'; end if;
   select jsonb_agg(case when a->>'id'=v_id then jsonb_set(a,'{members}',coalesce(a->'members','[]'::jsonb)||jsonb_build_array(v_country),true) else a end order by ord)
   into v_array from jsonb_array_elements(v_state->'alliances') with ordinality t(a,ord);
   v_state:=jsonb_set(v_state,'{alliances}',coalesce(v_array,'[]'::jsonb),true);
 
  elsif v_action='alliance_leave' then
   v_id:=coalesce(v_payload->>'alliance_id','');
-  if not exists(select 1 from jsonb_array_elements(coalesce(v_state->'alliances','[]'::jsonb)) a where a->>'id'=v_id and a->'members' ? v_country) then raise exception 'Alliance membership not found'; end if;
+  if not exists(select 1 from jsonb_array_elements(coalesce(v_state->'alliances','[]'::jsonb)) as t(a) where a->>'id'=v_id and a->'members' ? v_country) then raise exception 'Alliance membership not found'; end if;
   select jsonb_agg(case when a->>'id'=v_id then jsonb_set(a,'{members}',coalesce(a->'members','[]'::jsonb)-v_country,true) else a end order by ord)
   into v_array from jsonb_array_elements(v_state->'alliances') with ordinality t(a,ord);
   v_state:=jsonb_set(v_state,'{alliances}',coalesce(v_array,'[]'::jsonb),true);
@@ -194,7 +193,7 @@ begin
   v_amount:=coalesce((v_payload->>'amount')::numeric,0);
   if v_amount<=0 or v_amount>10000000 then raise exception 'Invalid contribution'; end if;
   if coalesce((v_c->>'treasury')::numeric,0)<v_amount then raise exception 'Insufficient treasury'; end if;
-  if not exists(select 1 from jsonb_array_elements(coalesce(v_state->'alliances','[]'::jsonb)) a where a->>'id'=v_id and a->'members' ? v_country) then raise exception 'You are not in this alliance'; end if;
+  if not exists(select 1 from jsonb_array_elements(coalesce(v_state->'alliances','[]'::jsonb)) as t(a) where a->>'id'=v_id and a->'members' ? v_country) then raise exception 'You are not in this alliance'; end if;
   select jsonb_agg(case when a->>'id'=v_id then jsonb_set(a,'{treasury}',to_jsonb(coalesce((a->>'treasury')::numeric,0)+v_amount),true) else a end order by ord)
   into v_array from jsonb_array_elements(v_state->'alliances') with ordinality t(a,ord);
   v_state:=jsonb_set(v_state,'{alliances}',coalesce(v_array,'[]'::jsonb),true);
