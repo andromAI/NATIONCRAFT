@@ -55,6 +55,8 @@
       check("company scheduler registered",NC.Scheduler?.list?.().some(x=>x.id==="companies.daily")===true);
       check("company daily cadence",NC.Scheduler?.list?.().find(x=>x.id==="companies.daily")?.interval===1440);
       check("industry resource transaction API",typeof g.NC_INDUSTRY_BRIDGE?.consumeResources==="function"&&typeof g.NC_INDUSTRY_BRIDGE?.addResources==="function");
+      const stockBefore=JSON.stringify(g.NC_INDUSTRY_BRIDGE?.diagnostics?.().stock||{}),resourceKey=(g.NC_INDUSTRY_BRIDGE?.diagnostics?.().resourceKeys||[])[0],rejected=resourceKey?g.NC_INDUSTRY_BRIDGE.consumeResources({[resourceKey]:Number.MAX_SAFE_INTEGER}):true,stockAfter=JSON.stringify(g.NC_INDUSTRY_BRIDGE?.diagnostics?.().stock||{});
+      check("industry resource transaction is atomic",rejected===false&&stockBefore===stockAfter);
       check("infrastructure affects logistics capacity",Number.isFinite(g.NC_INFRA_BRIDGE?.capacity?.(Number.isInteger(g.me)?g.me:0,"land")));
       check("economy legacy income guard",g.NC_ECONOMY_ACTIVE===true);
       check("company exchange bridge",typeof g.NATIONCRAFT_COMPANY_MARKET?.advance==="function");
