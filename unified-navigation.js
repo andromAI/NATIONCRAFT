@@ -19,7 +19,7 @@ const entries=[
 ];
 const groups=['مدیریت کشور','اقتصاد و توسعه','روابط بین‌الملل'];
 const byId=id=>document.getElementById(id);
-let hub=null,nav=null,host=null,content=null,active='government',observer=null,rebuildQueued=false;
+let hub=null,nav=null,host=null,content=null,active='government',observer=null,navObserver=null;
 const panelFor={
  government:()=>byId('nc-government-panel'),
  population:()=>byId('ncp-panel'),
@@ -69,7 +69,7 @@ function ensureShell(){
  if(!hub||!nav||!host)return false;
  let s=byId('nc-menu-style');if(!s){s=document.createElement('style');s.id='nc-menu-style';s.textContent=styleText;document.head.append(s);}
  let search=byId('nc-menu-search'),groupsEl=byId('nc-menu-groups');
- if(!search){search=document.createElement('input');search.id='nc-menu-search';search.type='search';search.placeholder='جست‌وجو بین منوها… مثل صنعت، معدن، تجارت';search.setAttribute('aria-label','جست‌وجو بین منوها');}
+ if(!search){search=document.createElement('input');search.id='nc-menu-search';search.type='search';search.placeholder='جست‌وجو بین منوها… مثل صنعت، معدن، تجارت';search.setAttribute('aria-label','جست‌وجو بین منوها');search.addEventListener('input',()=>filterMenus(search.value));}
  if(!groupsEl){groupsEl=document.createElement('div');groupsEl.id='nc-menu-groups';}
  nav.replaceChildren(search,groupsEl);
  search.addEventListener('input',()=>filterMenus(search.value));
@@ -98,7 +98,7 @@ function buildMenu(){
  const d=document.createElement('details');d.dataset.group='سیاست‌های ملی';d.open=!!query;
  const summary=document.createElement('summary');summary.textContent='▾ سیاست‌های ملی';d.append(summary);
  const list=document.createElement('div');list.className='nc-menu-items';
- legacy.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.dataset.tab=id;b.textContent=label;b.classList.toggle('active',active==='legacy:'+id);b.addEventListener('click',()=>{active='legacy:'+id;const target=nav.querySelector('[data-tab="'+id+'"]');if(target&&target!==b)target.click();else{const fake=document.createElement('button');fake.dataset.tab=id;hub.dispatchEvent(new Event('click',{bubbles:true}));const native=hub.querySelector('#nh-nav [data-tab="'+id+'"]');if(native&&native!==b)native.click();}buildMenu();});list.append(b);});
+ legacy.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.dataset.tab=id;b.textContent=label;b.classList.toggle('active',active==='legacy:'+id);b.addEventListener('click',()=>{active='legacy:'+id;});list.append(b);});
  d.append(list);groupRoot.append(d);
  filterMenus(query);
 }
