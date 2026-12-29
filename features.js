@@ -11,7 +11,7 @@ const G={'اقتصاد':'نفت:220:12:0:0:0:0,غلات:100:3:1:0:2:0,فلزات
 'جهان':'مقاوم‌سازی زلزله:160:0:4:0:1:0,مقابله با خشکسالی:140:2:3:0:2:0,آمادگی بیماری:170:0:5:0:3:0,برنامه فضایی:400:8:6:0:0:1,میزبانی المپیک:300:7:14:0:1:0'};
 const ALL=Object.entries(G).flatMap(([c,s])=>s.split(',').map(x=>{const[name,...v]=x.split(':');return{c,name,v:v.map(Number)}}));
 const mine=()=>R.map((r,i)=>r.o===me?i:-1).filter(i=>i>=0);
-const V={people:'دایره‌های مردم',clouds:'ابر',snow:'برف',rain:'باران',daynight:'شب و روز',season:'فصل‌ها',waves:'موج دریا',lights:'چراغ شهرها',mini:'مینی‌مپ',smoke:'دود جنگ',fire:'آتش جنگ',front:'خط جبهه',flags:'پرچم فتح',smooth:'زوم و حرکت نرم',cursor:'نشانگر ویژه',fade:'انتقال بین نوبت‌ها',coins:'سکه متحرک',toast:'اعلان شناور',click:'صدای کلیک',music:'موسیقی',siren:'آژیر جنگ',relmap:'نقشه روابط',popmap:'نقشه جمعیت',resmap:'نقشه منابع',dark:'تم تیره',light:'تم روشن'};
+const V={people:'کشورک‌های چشم‌دار',clouds:'ابر',snow:'برف',rain:'باران',daynight:'شب و روز',season:'فصل‌ها',waves:'موج دریا',lights:'چراغ شهرها',mini:'مینی‌مپ',smoke:'دود جنگ',fire:'آتش جنگ',front:'خط جبهه',flags:'پرچم فتح',smooth:'زوم و حرکت نرم',cursor:'نشانگر ویژه',fade:'انتقال بین نوبت‌ها',coins:'سکه متحرک',toast:'اعلان شناور',click:'صدای کلیک',music:'موسیقی',siren:'آژیر جنگ',relmap:'نقشه روابط',popmap:'نقشه جمعیت',resmap:'نقشه منابع',dark:'تم تیره',light:'تم روشن'};
 const CSS={smooth:'#map{transition:width .3s,height .3s}#view{scroll-behavior:smooth}',cursor:'body{cursor:crosshair}',waves:'#view{background:repeating-radial-gradient(circle at 50% 120%,#12314f 0 14px,#17426a 18px 24px)!important;animation:nfw 6s linear infinite}@keyframes nfw{to{background-position:0 48px}}',daynight:'#map{animation:nfd 30s infinite alternate}@keyframes nfd{to{filter:brightness(.45) hue-rotate(20deg)}}',dark:'body{background:#000!important}',light:'body{background:#dfe8f2!important;color:#10243b!important}',
  base:'.nfb{position:fixed;left:325px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:900;padding:10px 16px;border-radius:14px;background:#6d3fb0;color:#fff}.nf{bottom:64px}.nfo{position:fixed;inset:0;pointer-events:none;z-index:800;overflow:hidden}.nfo i{position:absolute;top:-10%;font-style:normal;animation:nff linear infinite}@keyframes nff{to{transform:translateY(120vh)}}@media(max-width:520px){.nxb,.ebb,.nfb{left:8px!important}.ebb{bottom:62px!important}.nfb{bottom:112px!important}}#citizen-layer{display:none}'};
 const style=document.head.appendChild(document.createElement('style'));
@@ -20,8 +20,10 @@ const layer=el('g',{'pointer-events':'none'},svg),over=document.body.appendChild
 mini.width=180;mini.height=72;mini.style.cssText='position:fixed;right:8px;bottom:8px;z-index:800;border:1px solid #d6ad61;background:#0b1726';
 function paint(){layer.textContent='';if(!R)return;const war=o=>o!==me&&atWar(me,o);
  R.forEach((r,i)=>{const c=D[i];
- if(S.fx.people&&c.size>=2){const rad=Math.min(13,5+c.size),g=el('g',{transform:`translate(${c.x},${c.y+rad+5})`},layer);el('circle',{r:rad,fill:'#fff',stroke:r.o===me?'#2fdc7a':war(r.o)?'#ff4d4d':'#d6ad61','stroke-width':1.8},g);
-  const k=Math.max(1,Math.min(4,Math.round(r.pop/20))),who=['👨','👩','🧒','👵'];for(let j=0;j<k;j++){const t=el('text',{x:k===1?0:(j%2?1:-1)*rad*.38,y:k<3?rad*.25:(j<2?-rad*.1:rad*.6),'font-size':rad*.7},g);t.textContent=who[j];t.style.stroke='none'}}
+ if(S.fx.people&&c.size>=2){const rad=Math.min(12,4+c.size),g=el('g',{transform:`translate(${c.x},${c.y+rad+6})`},layer);
+  el('image',{href:D[r.o].flag,x:-rad,y:-rad,width:2*rad,height:2*rad,preserveAspectRatio:'xMidYMid slice',style:'clip-path:circle(50%)'},g);
+  el('circle',{r:rad,fill:'none',stroke:r.o===me?'#2fdc7a':war(r.o)?'#ff4d4d':'#111','stroke-width':1.3},g);
+  for(const x of[-.36,.36]){el('ellipse',{cx:x*rad,cy:-rad*.1,rx:rad*.24,ry:war(r.o)?rad*.17:rad*.3,fill:'#fff',stroke:'#111','stroke-width':.5},g);el('circle',{cx:x*rad,cy:-rad*.05,r:rad*.11,fill:'#111'},g)}}
  const mark=(t,dx)=>{const e=el('text',{x:c.x+dx,y:c.y-12,'font-size':12},layer);e.textContent=t};
  if(war(r.o)){if(S.fx.smoke)mark('💨',-12);if(S.fx.fire)mark('🔥',0);if(S.fx.front&&c.nb.some(j=>R[j].o===me))mark('⚔️',12)}
  if(S.fx.flags&&r.o===me&&i!==me)mark('🚩',0);if(S.fx.lights&&r.pop>30)mark('✨',8);if(S.fx.resmap)mark(['🛢','🌾','⛏','💎'][i%4],-6)})}
