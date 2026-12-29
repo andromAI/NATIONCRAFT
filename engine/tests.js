@@ -41,6 +41,10 @@
       const marketKeys=g.NC_ECONOMY_BRIDGE?.diagnostics?.().goodsKeys||[];
       check("global market covers every industrial resource",industryKeys.every(k=>marketKeys.includes(k)),industryKeys.filter(k=>!marketKeys.includes(k)).join(","));
       check("bilateral trade diagnostics",Number.isFinite(g.NC_ECONOMY_BRIDGE?.diagnostics?.().tradeBalance)&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.diagnostics?.().tradeVolume));
+      check("trade contract registry",typeof g.NC_ECONOMY_BRIDGE?.tradeContracts==="function"&&Array.isArray(g.NC_ECONOMY_BRIDGE?.tradeContracts?.()));
+      check("trade restriction policy",typeof g.NC_ECONOMY_BRIDGE?.tradePolicy==="function"&&Array.isArray(g.NC_ECONOMY_BRIDGE?.tradePolicy?.().embargoes));
+      check("NPC trade inventory",typeof g.NC_ECONOMY_BRIDGE?.countryTradeStock==="function"&&typeof g.NC_ECONOMY_BRIDGE?.countryTradeStock?.(0)==="object");
+      check("trade contract diagnostics",Number.isFinite(g.NC_ECONOMY_BRIDGE?.diagnostics?.().activeContracts)&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.diagnostics?.().pendingShipments));
       check("economy legacy income guard",g.NC_ECONOMY_ACTIVE===true);
       check("company exchange bridge",typeof g.NATIONCRAFT_COMPANY_MARKET?.advance==="function");
       check("alliance context bridge",typeof g.NATIONCRAFT_ALLIANCE_CONTEXT?.isMember==="function");
