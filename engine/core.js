@@ -23,6 +23,7 @@
     try{g.NC_CULTURE_BRIDGE?.register(NC);}catch(error){NC.Events.emit("system:error",{id:"culture.registration",message:error?.message||String(error)});}
     try{g.NC_DIPLOMACY_BRIDGE?.register(NC);}catch(error){NC.Events.emit("system:error",{id:"diplomacy.registration",message:error?.message||String(error)});}
     try{g.NC_UN_BRIDGE?.register(NC);}catch(error){NC.Events.emit("system:error",{id:"un.registration",message:error?.message||String(error)});}
+    try{NC.Integration?.register?.();}catch(error){NC.Events.emit("system:error",{id:"integration.registration",message:error?.message||String(error)});}
     NC.Clock.start(onStep);
     NC.Events.emit("engine:ready",{version:NC.Engine.version,mode:"observation"});
     return NC.Engine.status();
@@ -43,7 +44,7 @@
     version:"0.2.0",
     boot,
     refresh(){refreshLegacy();return NC.World.getState();},
-    status(){return {booted,loading,version:this.version,mode:"observation",clock:NC.Clock.getState(),world:NC.World.diagnostics(),integration:NC.Integration?.diagnostics?.()||null,ledger:NC.Ledger?.diagnostics?.()||null,resources:NC.Resources?.diagnostics?.()||null,systems:NC.Scheduler.list(),industry:g.NC_INDUSTRY_BRIDGE?.diagnostics?.()||null,economy:g.NC_ECONOMY_BRIDGE?.diagnostics?.()||null,population:g.NC_POPULATION_BRIDGE?.diagnostics?.()||null,utilities:g.NC_UTILITIES_BRIDGE?.diagnostics?.()||null,infrastructure:g.NC_INFRA_BRIDGE?.diagnostics?.()||null,companies:g.NC_COMPANY_BRIDGE?.diagnostics?.()||null,government:g.NC_GOVERNMENT_BRIDGE?.diagnostics?.()||null,culture:g.NC_CULTURE_BRIDGE?.diagnostics?.()||null,diplomacy:g.NC_DIPLOMACY_BRIDGE?.diagnostics?.()||null,un:g.NC_UN_BRIDGE?.diagnostics?.()||null};},
+    status(){return {booted,loading,version:this.version,mode:"observation",clock:NC.Clock.getState(),world:NC.World.diagnostics(),integration:NC.Integration?.diagnostics?.()||null,ledger:NC.Ledger?.diagnostics?.()||null,resources:NC.Resources?.diagnostics?.()||null,society:NC.Society?.diagnostics?.()||null,systems:NC.Scheduler.list(),industry:g.NC_INDUSTRY_BRIDGE?.diagnostics?.()||null,economy:g.NC_ECONOMY_BRIDGE?.diagnostics?.()||null,population:g.NC_POPULATION_BRIDGE?.diagnostics?.()||null,utilities:g.NC_UTILITIES_BRIDGE?.diagnostics?.()||null,infrastructure:g.NC_INFRA_BRIDGE?.diagnostics?.()||null,companies:g.NC_COMPANY_BRIDGE?.diagnostics?.()||null,government:g.NC_GOVERNMENT_BRIDGE?.diagnostics?.()||null,culture:g.NC_CULTURE_BRIDGE?.diagnostics?.()||null,diplomacy:g.NC_DIPLOMACY_BRIDGE?.diagnostics?.()||null,un:g.NC_UN_BRIDGE?.diagnostics?.()||null};},
     shutdown(){NC.Clock.stop();booted=false;return true;}
   };
   const originalEmit=NC.Events.emit;
