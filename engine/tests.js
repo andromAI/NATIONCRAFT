@@ -60,12 +60,16 @@
       check("infrastructure affects logistics capacity",Number.isFinite(g.NC_INFRA_BRIDGE?.capacity?.(Number.isInteger(g.me)?g.me:0,"land")));
       check("government bridge",typeof g.NC_GOVERNMENT_BRIDGE?.setPolicy==="function"&&typeof g.NC_GOVERNMENT_BRIDGE?.elect==="function");
       check("government daily scheduler",NC.Scheduler?.list?.().some(x=>x.id==="government.daily")===true);
+      check("government daily cadence",NC.Scheduler?.list?.().find(x=>x.id==="government.daily")?.interval===1440);
       check("culture bridge",typeof g.NC_CULTURE_BRIDGE?.setMix==="function"&&typeof g.NC_CULTURE_BRIDGE?.invest==="function");
       check("culture daily scheduler",NC.Scheduler?.list?.().some(x=>x.id==="culture.daily")===true);
+      check("culture daily cadence",NC.Scheduler?.list?.().find(x=>x.id==="culture.daily")?.interval===1440);
       check("diplomacy bridge",typeof g.NC_DIPLOMACY_BRIDGE?.treaty==="function"&&typeof g.NC_DIPLOMACY_BRIDGE?.createAlliance==="function");
       check("diplomacy daily scheduler",NC.Scheduler?.list?.().some(x=>x.id==="diplomacy.daily")===true);
+      check("diplomacy daily cadence",NC.Scheduler?.list?.().find(x=>x.id==="diplomacy.daily")?.interval===1440);
       check("UN bridge",typeof g.NC_UN_BRIDGE?.propose==="function"&&typeof g.NC_UN_BRIDGE?.vote==="function");
       check("UN daily scheduler",NC.Scheduler?.list?.().some(x=>x.id==="un.daily")===true);
+      check("UN daily cadence",NC.Scheduler?.list?.().find(x=>x.id==="un.daily")?.interval===1440);
       check("UN resolution API",typeof g.NC_UN_BRIDGE?.propose==="function"&&typeof g.NC_UN_BRIDGE?.resolutions==="function");
       check("economy legacy income guard",g.NC_ECONOMY_ACTIVE===true);
       check("company exchange bridge",typeof g.NATIONCRAFT_COMPANY_MARKET?.advance==="function");
