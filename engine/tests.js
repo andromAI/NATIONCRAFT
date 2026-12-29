@@ -21,6 +21,10 @@
       check("economy daily cadence",NC.Scheduler?.list?.().find(x=>x.id==="economy.daily")?.interval===1440);
       check("global goods catalog",Number(NC.Engine?.status?.().economy?.goods||0)>=25);
       check("industry trade adapter",typeof g.NC_INDUSTRY_BRIDGE?.trade==="function");
+      check("industry market price adapter",typeof g.NC_INDUSTRY_BRIDGE?.setMarketPrices==="function");
+      const industryKeys=g.NC_INDUSTRY_BRIDGE?.diagnostics?.().resourceKeys||[];
+      const marketKeys=g.NC_ECONOMY_BRIDGE?.diagnostics?.().goodsKeys||[];
+      check("global market covers every industrial resource",industryKeys.every(k=>marketKeys.includes(k)),industryKeys.filter(k=>!marketKeys.includes(k)).join(","));
       check("economy legacy income guard",g.NC_ECONOMY_ACTIVE===true);
       check("company exchange bridge",typeof g.NATIONCRAFT_COMPANY_MARKET?.advance==="function");
       check("economy settles after industry market",NC.Scheduler?.list?.().find(x=>x.id==="economy.daily")?.priority>NC.Scheduler?.list?.().find(x=>x.id==="industry.daily-market")?.priority);
