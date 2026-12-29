@@ -805,8 +805,10 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
    a.members.forEach(country=>{
     const stats=state.countryActivity?.[country];if(!stats)return;
     if(a.rules.some(x=>/بازار|تجارت|تعرفه|گمرک/.test(x)))stats.trade=clamp(stats.trade+0.25,5,100);
+    if(a.projects.some(x=>x.status==='تکمیل شد'&&x.type==='trade'))stats.trade=clamp(stats.trade+0.4,5,100);
     if(a.projects.some(x=>x.status==='تکمیل شد'&&x.type==='infra'))stats.activity=clamp(stats.activity+0.12,10,100);
     if(a.projects.some(x=>x.status==='تکمیل شد'&&x.type==='research'))stats.growth=clamp(stats.growth+0.05,-12,15);
+    if(a.projects.some(x=>x.status==='تکمیل شد'&&x.type==='relief'))stats.stability=clamp(stats.stability+0.15,10,100);
    });
   });
   state.laws.filter(l=>l.status==='در حال رأی‌گیری'&&state.turn>=l.deadlineTurn).forEach(l=>{
@@ -814,7 +816,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
    members.forEach((country,i)=>{if(votes[country])return;const activity=state.countryActivity?.[country]?.activity??50;const yes=Math.random()<clamp(0.42+activity/250,0.35,0.82);votes[country]=yes?'yes':'no';});
    l.votes=votes;l.yes=Object.values(votes).filter(x=>x==='yes').length;l.no=Object.values(votes).filter(x=>x==='no').length;l.members=members.length;
    l.status=l.yes>members.length/2?'تصویب شد':'رد شد';
-   if(l.status==='تصویب شد'&&a){a.rules.push(l.title);a.policies.push({title:l.title,turn:state.turn});allianceNote(a,'لایحه «'+l.title+'» تصویب و به قواعد اتحاد افزوده شد.')}
+   if(l.status==='تصویب شد'&&a){if(!a.rules.includes(l.title))a.rules.push(l.title);a.policies.push({title:l.title,turn:state.turn});allianceNote(a,'لایحه «'+l.title+'» تصویب و به قواعد اتحاد افزوده شد.')}
    else if(a)allianceNote(a,'لایحه «'+l.title+'» رد شد.');
   });
  }
@@ -866,7 +868,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
  });
  const bar=document.querySelector('.bar');const sync=()=>render();$('me')?.addEventListener('change',sync);$('next')?.addEventListener('click',()=>{if(!window.NC_ECONOMY_ACTIVE)setTimeout(advance,0)});$('new')?.addEventListener('click',()=>setTimeout(()=>{state=fresh();save();render()},0));
  window.NATIONCRAFT_COMPANY_MARKET={advance:()=>{advance();return {turn:state.turn,index:state.index,companies:state.companies.length}},diagnostics:()=>({turn:state.turn,index:state.index,companies:state.companies.length})};
- window.NATIONCRAFT_ALLIANCE_CONTEXT={isMember:country=>state.alliances.some(a=>a.members.includes(String(country))),tradeDiscount:(countryA,countryB)=>{if(!countryA||!countryB)return 0;const shared=state.alliances.filter(a=>a.members.includes(String(countryA))&&a.members.includes(String(countryB)));return shared.length?(shared.some(a=>a.rules.some(x=>/بازار واحد|کاهش تعرفه|تعرفه ترجیحی|تسهیل گمرک|تسهیل تجارت/.test(x)))?.35:.2):0},diagnostics:()=>({alliances:state.alliances.length,memberships:state.alliances.filter(a=>a.members.includes(playerCountry())).length,pending:state.alliances.reduce((n,a)=>n+a.applications.filter(x=>x.status==='در انتظار').length,0),activeVotes:state.laws.filter(x=>x.status==='در حال رأی‌گیری').length})};
+ window.NATIONCRAFT_ALLIANCE_CONTEXT={isMember:country=>state.alliances.some(a=>a.members.includes(String(country))),tradeDiscount:(countryA,countryB)=>{if(!countryA||!countryB)return 0;const shared=state.alliances.filter(a=>a.members.includes(String(countryA))&&a.members.includes(String(countryB)));return shared.length?(shared.some(a=>a.rules.some(x=>/بازار واحد|کاهش تعرفه|تعرفه ترجیحی|تسهیل گمرک|تسهیل تجارت/.test(x))||a.projects.some(p=>p.type==='trade'&&p.status==='تکمیل شد'))?.35:.2):0},diagnostics:()=>({alliances:state.alliances.length,memberships:state.alliances.filter(a=>a.members.includes(playerCountry())).length,pending:state.alliances.reduce((n,a)=>n+a.applications.filter(x=>x.status==='در انتظار').length,0),activeVotes:state.laws.filter(x=>x.status==='در حال رأی‌گیری').length})};
  render();
 })();
 </script>
