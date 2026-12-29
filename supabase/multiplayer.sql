@@ -55,7 +55,7 @@ declare v public.nc_lobbies; c text;
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  if not exists(select 1 from public.nc_players where id=auth.uid()) then raise exception 'Create your player profile first'; end if;
- c:=upper(substr(encode(gen_random_bytes(6),'hex'),1,8));
+ c:=upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
  insert into public.nc_lobbies(invite_code,name,host_id) values(c,left(trim(p_name),40),auth.uid()) returning * into v;
  insert into public.nc_lobby_players(lobby_id,user_id) values(v.id,auth.uid());
  return v;
@@ -101,5 +101,15 @@ revoke all on function public.nc_join_lobby(text) from public;
 revoke all on function public.nc_claim_country(uuid,text,text) from public;
 revoke all on function public.nc_start_lobby(uuid) from public;
 grant execute on function public.nc_create_lobby(text),public.nc_join_lobby(text),public.nc_claim_country(uuid,text,text),public.nc_start_lobby(uuid) to authenticated;
-alter publication supabase_realtime add table public.nc_lobby_players;
-alter publication supabase_realtime add table public.nc_lobbies;
+do $
+begin
+ if exists(select 1 from pg_publication where pubname='supabase_realtime') then
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='nc_lobby_players') then
+   alter publication supabase_realtime add table public.nc_lobby_players;
+  end if;
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='nc_lobbies') then
+   alter publication supabase_realtime add table public.nc_lobbies;
+  end if;
+ end if;
+end $;
+notify pgrst, 'reload schema';
