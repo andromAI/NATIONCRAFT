@@ -1,0 +1,414 @@
+# Marzban / NATIONCRAFT — Real-Time Simulation Engine Architecture
+
+**Status:** Architecture proposal (no gameplay code migrated yet)  
+**Selected time model:** Real-time with pause and adjustable simulation speed  
+**Repository:** `andromAI/NATIONCRAFT`
+
+## 1. Architectural goals
+
+The engine will become the single authority for simulation state and time. UI modules render state and submit commands; they must not independently change treasury, population, production, ownership, diplomacy, or the simulation clock.
+
+Core requirements:
+
+- One canonical world state, with validated mutations.
+- A deterministic fixed-step simulation clock independent of browser rendering.
+- Pause, resume, and speed controls.
+- Explicit command validation and result reporting.
+- Ordered simulation systems with documented dependencies.
+- Event log and reproducible save/load.
+- Offline-first operation; online games later use a server-authoritative version of the same simulation contract.
+- Incremental migration that preserves the current game while replacing duplicate state and timers safely.
+
+Non-goals for the first engine milestone: a complete new UI, replacing Supabase authentication/lobby, or implementing every proposed gameplay system at once.
+
+## 2. Findings from the current repository
+
+The current project is a browser-based game with a large `index.html`, classic JavaScript feature files, Supabase-backed login/lobby and online features, and browser-local persistence.
+
+Observed integration constraints:
+
+- The existing game exposes global data such as `D`, `R`, `N`, `me`, `turn`, `target`, `sel`, and UI functions. The engine must initially adapt to these rather than assume a clean rewrite.
+- `industry.js`, `expansion.js`, `features.js`, `embassy.js`, `religion.js`, `war.js`, and `live.js` contain their own local state and/or interval-based turn polling.
+- Several modules write to `localStorage` independently. Some national management panels also keep separate treasury, turn, or policy values, creating a risk of conflicting values.
+- The current `#next` control advances legacy turn-oriented logic. Real-time mode must replace this as the clock authority, while retaining a temporary compatibility adapter during migration.
+- `online.js` and `auth-lobby.js` handle identity, lobby/chat/resolution functionality; they are not yet a server-authoritative shared-world simulation.
+
+These findings mean the first implementation must be an integration layer and migration, not a blind rewrite of every feature.
+
+## 3. Target architecture
+
+Use a small namespaced engine compatible with the existing script-based app. Avoid requiring a bundler or converting all files to ES modules in the first migration.
+
+Proposed namespace:
+
+```js
+window.NC = window.NC || {};
+NC.Engine
+NC.World
+NC.Commands
+NC.Events
+NC.Persistence
+NC.Clock
+NC.Systems
+NC.Adapters
+```
+
+Target flow:
+
+```text
+UI / map / feature panels
+        |
+        v
+Command API (validate permissions, ownership, costs, arguments)
+        |
+        v
+World State <----> Event Bus / Event Log
+        |
+        v
+Simulation Scheduler (fixed step, ordered systems)
+        |
+        v
+Derived metrics + snapshots
+        |
+        v
+Persistence adapter (local now; server authority for online later)
+```
+
+The UI must never become the source of truth. A button asks the command API to perform an action; the engine validates and applies it, then emits events for the UI to render.
+
+## 4. Real-time clock and pause model
+
+### 4.1 Fixed simulation step
+
+Use a fixed simulation step (initial target: 1 simulated hour per engine tick) driven by an accumulator. Browser rendering uses `requestAnimationFrame`, but rendering frequency does not determine economic or demographic outcomes.
+
+Clock properties:
+
+- `paused: boolean`
+- `speed: 0 | 1 | 2 | 4 | 8` (0 means paused)
+- `simTime`: canonical simulated timestamp / elapsed simulation minutes
+- `tick`: monotonically increasing integer
+- `lastWallTime`: last real elapsed-time sample
+- `accumulator`: unprocessed simulation time
+- `stepMinutes`: fixed simulated minutes per tick
+
+Initial speed labels can be 1x, 2x, 4x, 8x. A separate pause button sets speed to zero. Speed changes affect only how quickly simulation time advances, not the result of an individual tick.
+
+### 4.2 Catch-up and browser suspension
+
+- Clamp real elapsed time after tab suspension to a safe maximum; do not suddenly process hours of economy on a phone returning from background.
+- Offline mode may offer a deliberate “continue elapsed time” policy later; default is to pause when the page is hidden.
+- Limit the number of simulation steps per browser frame to protect responsiveness. Carry remaining accumulator forward.
+- Never use one independent `setInterval` per gameplay module.
+- Use a single scheduler and a single ordered tick pipeline.
+
+### 4.3 Time units and cadence
+
+The engine clock advances in fixed small steps. Systems declare their cadence and run only when due:
+
+| System | Initial cadence |
+|---|---|
+| Clock, scheduled actions, temporary modifiers | Every simulation hour |
+| Resource production and consumption | Every simulation hour |
+| Power/water balance | Every simulation hour |
+| Logistics and deliveries | Every 6 simulation hours |
+| Market price clearing | Every 24 simulation hours |
+| Employment and household demand | Every 24 simulation hours |
+| Budget, tax settlement, interest | Every 24 simulation hours |
+| Population and migration aggregates | Every 7 simulation days |
+| Research progress | Every 24 simulation hours |
+| AI strategic planning | Every 24 simulation hours |
+| Diplomacy deadlines and votes | At scheduled deadline |
+| News aggregation and rankings | Every 24 simulation hours |
+
+Cadences are design defaults, not hard-coded assumptions. A system's cadence must be configurable and testable.
+
+## 5. Canonical world state
+
+The first version should normalize the data already present instead of immediately changing every UI data structure.
+
+Proposed top-level state:
+
+```js
+{
+  schemaVersion: 1,
+  gameId: "...",
+  mode: "offline" | "online",
+  clock: { tick: 0, simTime: 0, paused: true, speed: 1 },
+  activePlayerId: null,
+  activeCountryId: null,
+  countries: {},
+  provinces: {},
+  companies: {},
+  markets: {},
+  projects: {},
+  treaties: {},
+  conflicts: {},
+  research: {},
+  events: [],
+  commandQueue: [],
+  rng: { seed: 123456789, state: 123456789 },
+  meta: { createdAt: "...", updatedAt: "..." }
+}
+```
+
+Entity IDs must be stable and must not depend on array position. Existing country/province indices can be mapped through a one-time adapter until the data migration is complete.
+
+### 5.1 Country state
+
+A country record should contain:
+
+- Identity: stable ID, ISO-like code where available, display name, flag reference.
+- Ownership/control references for provinces.
+- Treasury, income, expenses, debt, reserves and currency indicators.
+- Population aggregates and social indicators.
+- Policies, government and institutions.
+- Resource stocks, production and consumption.
+- Industry, infrastructure and research references.
+- Foreign relations, treaties and memberships.
+- AI profile and strategic goals for AI-controlled countries.
+
+### 5.2 Province state
+
+- Stable ID, country owner ID, name, map geometry/reference.
+- Population, workforce and employment.
+- Resource deposits and extraction rates.
+- Facilities and infrastructure references.
+- Local output, demand and utility balance.
+- Development, stability, satisfaction and environmental indicators.
+
+### 5.3 Avoid duplicate derived values
+
+Values such as GDP, unemployment, market share, national totals and rankings should be derived from authoritative inputs or refreshed by named systems. Do not maintain multiple independently editable copies of the same metric.
+
+## 6. Command system
+
+Every player or AI action becomes a command with a common envelope:
+
+```js
+{
+  id: "unique-command-id",
+  type: "industry.build",
+  actorId: "player-or-ai-id",
+  countryId: "country-id",
+  payload: {},
+  issuedAtTick: 0,
+  status: "pending"
+}
+```
+
+Command lifecycle:
+
+1. Parse and validate shape.
+2. Verify actor, game mode, ownership and permissions.
+3. Verify prerequisites, costs, capacity and cooldowns.
+4. Apply changes atomically.
+5. Emit success/failure result and domain events.
+6. Persist the resulting state or command log.
+
+Initial command families:
+
+- `clock.pause`, `clock.resume`, `clock.setSpeed`
+- `industry.build`, `industry.upgrade`, `industry.close`
+- `economy.setPolicy`, `economy.trade`, `economy.issueBond`
+- `infrastructure.startProject`, `infrastructure.cancelProject`
+- `research.start`
+- `diplomacy.proposeTreaty`, `diplomacy.acceptTreaty`
+- `government.setPolicy`
+- `player.selectCountry`
+
+Commands must be idempotent where possible: retrying the same command ID must not charge the player twice or create duplicate buildings.
+
+## 7. Simulation systems and execution order
+
+Each system implements a small contract:
+
+```js
+{
+  id: "economy.market",
+  cadenceMinutes: 1440,
+  priority: 50,
+  run(context) { /* mutate only through engine-approved state APIs */ }
+}
+```
+
+Initial ordered pipeline:
+
+1. Apply due scheduled commands and modifiers.
+2. Calculate resource extraction and production.
+3. Calculate intermediate goods and industrial production.
+4. Balance electricity, water and other utilities.
+5. Resolve logistics and deliveries due at this tick.
+6. Clear market supply and demand; calculate prices.
+7. Calculate household demand, employment and wages.
+8. Settle taxes, government income, expenses and debt interest.
+9. Advance infrastructure and industrial projects.
+10. Advance research.
+11. Update population/social aggregates when due.
+12. Process diplomacy, treaty and international-organization deadlines.
+13. Run AI planning at its cadence and enqueue future commands.
+14. Generate events, news and derived indicators.
+15. Create snapshot/checkpoint when due.
+
+System ordering and dependencies must be explicit. A system may not depend on which script happened to load first.
+
+## 8. Event system
+
+Events are immutable records describing completed facts, for example:
+
+- `facility.built`
+- `production.completed`
+- `market.priceChanged`
+- `budget.dailySettled`
+- `project.progressed`
+- `treaty.signed`
+- `population.weeklyUpdated`
+- `crisis.started`
+
+Each event contains an ID, type, simulation time, tick, actor, entity references and a compact payload. UI modules subscribe to events; they do not poll the entire world every few hundred milliseconds.
+
+Events also feed the news timeline, audit history, achievements and debugging tools.
+
+## 9. Persistence and recovery
+
+### Offline first
+
+- Store versioned snapshots in IndexedDB (preferred for larger worlds); use localStorage only for small UI preferences and migration flags.
+- Save on important commands, periodic checkpoints, pause, and page lifecycle events.
+- Keep a bounded command/event journal since the last snapshot.
+- Validate schema version on load and run explicit migrations.
+- If a save is corrupt, preserve it for recovery instead of silently overwriting it with defaults.
+
+### Online later
+
+Supabase remains suitable for authentication, profiles and lobby metadata. For a shared live simulation, clients must not independently author the authoritative world state.
+
+Online architecture should introduce a trusted server-side simulation coordinator (for example a Supabase Edge Function or another server runtime) that:
+- checks membership and country ownership,
+- accepts and validates commands,
+- advances the authoritative clock,
+- stores snapshots and event/command records,
+- broadcasts committed state changes.
+
+Never put a Supabase service-role key in browser code. Realtime subscriptions are for receiving committed updates, not granting authority to clients.
+
+## 10. AI architecture
+
+AI countries use the same command API and simulation rules as human players.
+
+Separate AI into:
+- Strategic planner: long-term goals and priorities.
+- Economic planner: budget, production, trade and infrastructure.
+- Domestic planner: services, employment and stability.
+- Diplomatic planner: relations, treaties and votes.
+- Evaluator: compares expected benefits, costs, risks and available resources.
+
+AI planning runs at a slower cadence than hourly production. It should have bounded computation, deterministic tie-breaking and configurable difficulty/personality. AI must not directly mutate world state.
+
+## 11. Proposed source layout
+
+Keep the existing entry point working during migration. Add the engine as classic scripts first:
+
+```text
+engine/
+  core.js              # namespace, lifecycle, validation helpers
+  clock.js             # fixed-step clock, pause and speed
+  world.js             # canonical state and entity access
+  commands.js          # command registry and validation
+  events.js            # event bus and immutable event log
+  scheduler.js         # ordered systems and cadence management
+  persistence.js       # IndexedDB snapshots and migrations
+  rng.js               # seeded deterministic random generator
+  adapters/
+    legacy.js          # maps D/R/N/me/turn and legacy saves
+    supabase.js        # later online transport; no client authority
+  systems/
+    resources.js
+    industry.js
+    utilities.js
+    logistics.js
+    market.js
+    population.js
+    government.js
+    infrastructure.js
+    research.js
+    diplomacy.js
+    ai.js
+    events.js
+  tests/
+    clock.test.js
+    commands.test.js
+    economy.test.js
+    save-load.test.js
+```
+
+The exact filenames may be adjusted after the first implementation pass, but responsibilities should remain separate.
+
+## 12. Migration plan
+
+### Phase 0 — Baseline and compatibility
+- Record current game behavior and identify the canonical country/province structures.
+- Map all legacy keys and global variables.
+- Identify duplicate treasury, turn, industry, province and policy state.
+- Add a feature flag so the old game remains usable during engine development.
+
+### Phase 1 — Engine shell
+- Add namespace, world adapter, clock, scheduler and pause/speed controls.
+- Run in observation mode first: engine reads legacy state but does not mutate it.
+- Add diagnostics showing tick, simulation time, speed, paused state and registered systems.
+
+### Phase 2 — First authoritative systems
+- Move one narrow vertical slice first: treasury + one industrial facility + resource stock + market sale.
+- Route construction through commands.
+- Move production and settlement into the scheduler.
+- Remove the corresponding localStorage ownership and interval polling only after parity tests pass.
+
+### Phase 3 — Expand in dependency order
+- Resources and utilities.
+- Industry and logistics.
+- Market and national budget.
+- Population and public services.
+- Infrastructure and research.
+- Government, diplomacy and international institutions.
+- AI.
+- Abstract conflict and recovery systems.
+
+### Phase 4 — Save migration and online authority
+- Migrate old local saves into versioned world snapshots.
+- Add multiplayer command submission and server-authoritative ticking only after offline determinism and save/load are stable.
+
+### Phase 5 — Remove legacy clock
+- Replace the old `#next` turn behavior with pause/resume/speed controls.
+- Remove duplicate `setInterval` polling from migrated modules.
+- Keep a compatibility adapter only for features not yet migrated.
+
+## 13. Acceptance criteria
+
+The engine shell is not considered complete until:
+
+- Pause freezes all simulation systems, not just the animation.
+- Resume advances simulation time without a large catch-up burst.
+- 1x and 4x produce equivalent results for the same number of simulation ticks.
+- Backgrounding a mobile browser does not cause an uncontrolled time jump.
+- The same command ID cannot spend money twice.
+- Invalid commands leave state unchanged.
+- Save/load preserves clock, state, RNG state and pending scheduled work.
+- One facility produces exactly once per due tick.
+- UI refresh rate does not alter simulation outcomes.
+- Every registered system declares cadence, order and state dependencies.
+- Legacy and engine values can be compared during migration.
+- Online clients cannot directly commit authoritative world mutations.
+
+## 14. First implementation milestone
+
+Build only the engine shell, not the entire economy:
+
+1. `engine/core.js`
+2. `engine/clock.js`
+3. `engine/events.js`
+4. `engine/scheduler.js`
+5. `engine/world.js` with read-only legacy adapter
+6. A small pause/speed/diagnostics panel
+7. Tests for clock pause, speed, tab suspension and deterministic tick count
+
+After this milestone is stable, migrate the industrial vertical slice. This keeps the project testable and avoids breaking all existing game features at once.
