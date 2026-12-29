@@ -2,8 +2,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 // Public Supabase client configuration: set once here, not in the player's UI.
 // Never put a service_role key in this file.
-const SUPABASE_URL = 'PASTE_SUPABASE_PROJECT_URL_HERE';
-const SUPABASE_ANON_KEY = 'PASTE_SUPABASE_PUBLISHABLE_OR_ANON_KEY_HERE';
+const SUPABASE_URL = 'https://gxpkempxygvbpwfmybxe.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_ks7ZUZts3OKJCdpovEX00g_wAWxFnbZ';
 
 const root = document.getElementById('nc-online-root');
 if (root) {
