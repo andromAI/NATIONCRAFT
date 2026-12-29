@@ -16,6 +16,9 @@
     try{g.NC_INDUSTRY_BRIDGE?.register(NC);}catch(error){NC.Events.emit("system:error",{id:"industry.registration",message:error?.message||String(error)});}
     try{g.NC_ECONOMY_BRIDGE?.register(NC);}catch(error){NC.Events.emit("system:error",{id:"economy.registration",message:error?.message||String(error)});}
     try{g.NC_POPULATION_BRIDGE?.register(NC);}catch(error){NC.Events.emit("system:error",{id:"population.registration",message:error?.message||String(error)});}
+    try{g.NC_UTILITIES_BRIDGE?.register(NC);}catch(error){NC.Events.emit("system:error",{id:"utilities.registration",message:error?.message||String(error)});}
+    try{g.NC_INFRA_BRIDGE?.register(NC);}catch(error){NC.Events.emit("system:error",{id:"infrastructure.registration",message:error?.message||String(error)});}
+    try{g.NC_COMPANY_BRIDGE?.register(NC);}catch(error){NC.Events.emit("system:error",{id:"companies.registration",message:error?.message||String(error)});}
     NC.Clock.start(onStep);
     NC.Events.emit("engine:ready",{version:NC.Engine.version,mode:"observation"});
     return NC.Engine.status();
@@ -36,7 +39,7 @@
     version:"0.2.0",
     boot,
     refresh(){refreshLegacy();return NC.World.getState();},
-    status(){return {booted,loading,version:this.version,mode:"observation",clock:NC.Clock.getState(),world:NC.World.diagnostics(),systems:NC.Scheduler.list(),industry:g.NC_INDUSTRY_BRIDGE?.diagnostics?.()||null,economy:g.NC_ECONOMY_BRIDGE?.diagnostics?.()||null,population:g.NC_POPULATION_BRIDGE?.diagnostics?.()||null};},
+    status(){return {booted,loading,version:this.version,mode:"observation",clock:NC.Clock.getState(),world:NC.World.diagnostics(),systems:NC.Scheduler.list(),industry:g.NC_INDUSTRY_BRIDGE?.diagnostics?.()||null,economy:g.NC_ECONOMY_BRIDGE?.diagnostics?.()||null,population:g.NC_POPULATION_BRIDGE?.diagnostics?.()||null,utilities:g.NC_UTILITIES_BRIDGE?.diagnostics?.()||null,infrastructure:g.NC_INFRA_BRIDGE?.diagnostics?.()||null,companies:g.NC_COMPANY_BRIDGE?.diagnostics?.()||null};},
     shutdown(){NC.Clock.stop();booted=false;return true;}
   };
   const originalEmit=NC.Events.emit;
