@@ -58,6 +58,15 @@
       const stockBefore=JSON.stringify(g.NC_INDUSTRY_BRIDGE?.diagnostics?.().stock||{}),resourceKey=(g.NC_INDUSTRY_BRIDGE?.diagnostics?.().resourceKeys||[])[0],rejected=resourceKey?g.NC_INDUSTRY_BRIDGE.consumeResources({[resourceKey]:Number.MAX_SAFE_INTEGER}):true,stockAfter=JSON.stringify(g.NC_INDUSTRY_BRIDGE?.diagnostics?.().stock||{});
       check("industry resource transaction is atomic",rejected===false&&stockBefore===stockAfter);
       check("infrastructure affects logistics capacity",Number.isFinite(g.NC_INFRA_BRIDGE?.capacity?.(Number.isInteger(g.me)?g.me:0,"land")));
+      check("government bridge",typeof g.NC_GOVERNMENT_BRIDGE?.setPolicy==="function"&&typeof g.NC_GOVERNMENT_BRIDGE?.elect==="function");
+      check("government daily scheduler",NC.Scheduler?.list?.().some(x=>x.id==="government.daily")===true);
+      check("culture bridge",typeof g.NC_CULTURE_BRIDGE?.setMix==="function"&&typeof g.NC_CULTURE_BRIDGE?.invest==="function");
+      check("culture daily scheduler",NC.Scheduler?.list?.().some(x=>x.id==="culture.daily")===true);
+      check("diplomacy bridge",typeof g.NC_DIPLOMACY_BRIDGE?.treaty==="function"&&typeof g.NC_DIPLOMACY_BRIDGE?.createAlliance==="function");
+      check("diplomacy daily scheduler",NC.Scheduler?.list?.().some(x=>x.id==="diplomacy.daily")===true);
+      check("UN bridge",typeof g.NC_UN_BRIDGE?.propose==="function"&&typeof g.NC_UN_BRIDGE?.vote==="function");
+      check("UN daily scheduler",NC.Scheduler?.list?.().some(x=>x.id==="un.daily")===true);
+      check("UN vote uniqueness",(()=>{const before=g.NC_UN_BRIDGE.resolutions().length,p=g.NC_UN_BRIDGE.propose("Engine test motion","cooperation","Test-only motion",{duration:1});if(!p.ok)return false;const a=g.NC_UN_BRIDGE.vote(p.resolution.id,"yes",Number.isInteger(g.me)?g.me:0),b=g.NC_UN_BRIDGE.vote(p.resolution.id,"no",Number.isInteger(g.me)?g.me:0));return a.ok&&!b.ok&&g.NC_UN_BRIDGE.resolutions().length===before+1})());
       check("economy legacy income guard",g.NC_ECONOMY_ACTIVE===true);
       check("company exchange bridge",typeof g.NATIONCRAFT_COMPANY_MARKET?.advance==="function");
       check("alliance context bridge",typeof g.NATIONCRAFT_ALLIANCE_CONTEXT?.isMember==="function");
