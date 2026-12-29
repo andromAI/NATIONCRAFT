@@ -25,6 +25,7 @@
       const industryKeys=g.NC_INDUSTRY_BRIDGE?.diagnostics?.().resourceKeys||[];
       const marketKeys=g.NC_ECONOMY_BRIDGE?.diagnostics?.().goodsKeys||[];
       check("global market covers every industrial resource",industryKeys.every(k=>marketKeys.includes(k)),industryKeys.filter(k=>!marketKeys.includes(k)).join(","));
+      check("bilateral trade diagnostics",Number.isFinite(g.NC_ECONOMY_BRIDGE?.diagnostics?.().tradeBalance)&&Number.isFinite(g.NC_ECONOMY_BRIDGE?.diagnostics?.().tradeVolume));
       check("economy legacy income guard",g.NC_ECONOMY_ACTIVE===true);
       check("company exchange bridge",typeof g.NATIONCRAFT_COMPANY_MARKET?.advance==="function");
       check("economy settles after industry market",NC.Scheduler?.list?.().find(x=>x.id==="economy.daily")?.priority>NC.Scheduler?.list?.().find(x=>x.id==="industry.daily-market")?.priority);
