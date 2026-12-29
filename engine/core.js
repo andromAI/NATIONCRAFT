@@ -43,7 +43,7 @@
     version:"0.2.0",
     boot,
     refresh(){refreshLegacy();return NC.World.getState();},
-    status(){return {booted,loading,version:this.version,mode:"observation",clock:NC.Clock.getState(),world:NC.World.diagnostics(),systems:NC.Scheduler.list(),industry:g.NC_INDUSTRY_BRIDGE?.diagnostics?.()||null,economy:g.NC_ECONOMY_BRIDGE?.diagnostics?.()||null,population:g.NC_POPULATION_BRIDGE?.diagnostics?.()||null,utilities:g.NC_UTILITIES_BRIDGE?.diagnostics?.()||null,infrastructure:g.NC_INFRA_BRIDGE?.diagnostics?.()||null,companies:g.NC_COMPANY_BRIDGE?.diagnostics?.()||null,government:g.NC_GOVERNMENT_BRIDGE?.diagnostics?.()||null,culture:g.NC_CULTURE_BRIDGE?.diagnostics?.()||null,diplomacy:g.NC_DIPLOMACY_BRIDGE?.diagnostics?.()||null,un:g.NC_UN_BRIDGE?.diagnostics?.()||null};},
+    status(){return {booted,loading,version:this.version,mode:"observation",clock:NC.Clock.getState(),world:NC.World.diagnostics(),integration:NC.Integration?.diagnostics?.()||null,ledger:NC.Ledger?.diagnostics?.()||null,systems:NC.Scheduler.list(),industry:g.NC_INDUSTRY_BRIDGE?.diagnostics?.()||null,economy:g.NC_ECONOMY_BRIDGE?.diagnostics?.()||null,population:g.NC_POPULATION_BRIDGE?.diagnostics?.()||null,utilities:g.NC_UTILITIES_BRIDGE?.diagnostics?.()||null,infrastructure:g.NC_INFRA_BRIDGE?.diagnostics?.()||null,companies:g.NC_COMPANY_BRIDGE?.diagnostics?.()||null,government:g.NC_GOVERNMENT_BRIDGE?.diagnostics?.()||null,culture:g.NC_CULTURE_BRIDGE?.diagnostics?.()||null,diplomacy:g.NC_DIPLOMACY_BRIDGE?.diagnostics?.()||null,un:g.NC_UN_BRIDGE?.diagnostics?.()||null};},
     shutdown(){NC.Clock.stop();booted=false;return true;}
   };
   const originalEmit=NC.Events.emit;
