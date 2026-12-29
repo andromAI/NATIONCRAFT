@@ -73,7 +73,35 @@ image,text{pointer-events:none}text{fill:#fff;font:bold 8px Tahoma;text-anchor:m
  #world-expansion .we-tabs button,#mz-national-suite .ns-main button,#mz-national-suite .ns-side button,#mz-national-suite .ns-sub button,#nationcraft-hub .nh-nav button,#mz-market .mz-tabs button,#expansion .ex-tabs button{width:100%;min-width:0;min-height:44px}
 }
 </style>
-</style><style id="nc-cohesive-ui">#living-realm{display:none!important}#mz-nation-builder #nbTabs button[data-nbtab="cities"]{display:none!important}#mz-nation-builder #nbBody .nb-city{display:none!important}#nc-center,#nc-industry,#mz-nation-builder,#mz-national-suite{font-family:Tahoma,sans-serif}button,select,input{accent-color:#c49a52}#panel,#command,#mz-nation-builder,#mz-national-suite{border-radius:18px}#mz-nation-builder .nb-card,#mz-national-suite .ns-card{box-shadow:0 8px 24px #0003;transition:transform .2s,border-color .2s}#mz-nation-builder .nb-card:hover,#mz-national-suite .ns-card:hover{transform:translateY(-2px);border-color:#6e9fba}</style></head><body>
+</style><style id="nc-cohesive-ui">#living-realm{display:none!important}#mz-nation-builder #nbTabs button[data-nbtab="cities"]{display:none!important}#mz-nation-builder #nbBody .nb-city{display:none!important}#nc-center,#nc-industry,#mz-nation-builder,#mz-national-suite{font-family:Tahoma,sans-serif}button,select,input{accent-color:#c49a52}#panel,#command,#mz-nation-builder,#mz-national-suite{border-radius:18px}#mz-nation-builder .nb-card,#mz-national-suite .ns-card{box-shadow:0 8px 24px #0003;transition:transform .2s,border-color .2s}#mz-nation-builder .nb-card:hover,#mz-national-suite .ns-card:hover{transform:translateY(-2px);border-color:#6e9fba}<style id="nc-visual-upgrade">
+:root{color-scheme:dark;--nc-bg:#081522;--nc-panel:#10263a;--nc-panel2:#17334c;--nc-line:#315673;--nc-gold:#d7ad62;--nc-mint:#65d6b0;--nc-text:#edf5fc;--nc-muted:#a8bfd1}
+body{background:radial-gradient(ellipse at 12% 0%,#1a3850 0,transparent 34%),radial-gradient(ellipse at 88% 18%,#17334b 0,transparent 30%),linear-gradient(155deg,#07121e,#0b1c2c 55%,#081522)!important;color:var(--nc-text)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.16;background-image:linear-gradient(#8eb5d111 1px,transparent 1px),linear-gradient(90deg,#8eb5d111 1px,transparent 1px);background-size:34px 34px}
+button{cursor:pointer;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease,border-color .18s ease!important}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+button:active{transform:translateY(1px) scale(.985)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--nc-gold)!important;outline-offset:2px}
+#nc-center,#nc-industry,#nci-panel,#nce-panel,#mz-nation-builder,#mz-national-suite,#panel,#command{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#nc-industry,#nci-panel,#nce-panel,#mz-nation-builder,#mz-national-suite{box-shadow:0 18px 55px #0007,0 1px 0 #ffffff0b inset}
+#nci-panel,#nce-panel{border:1px solid #426783!important;background:linear-gradient(145deg,#102a40f5,#0b1d2df5)!important;border-radius:19px!important}
+#nci-panel h3,#nce-panel h3,#mz-nation-builder h2,#mz-national-suite h2{color:#f0d18e;text-shadow:0 2px 14px #d7ad6230;letter-spacing:.1px}
+#nci-panel .nci-card,#nce-panel .nce-card,#mz-nation-builder .nb-card,#mz-national-suite .ns-card{background:linear-gradient(145deg,#19364f,#10283d)!important;border:1px solid #365b78!important;box-shadow:0 7px 20px #0003,0 1px 0 #ffffff0a inset!important;border-radius:14px!important}
+#nci-panel .nci-card:hover,#nce-panel .nce-card:hover,#mz-nation-builder .nb-card:hover,#mz-national-suite .ns-card:hover{border-color:#b18b50!important;box-shadow:0 12px 27px #0005,0 0 0 1px #d7ad6220!important}
+#nci-panel .nci-tabs,#nce-panel .nce-tabs{position:sticky;top:0;z-index:5;padding:7px 0;background:linear-gradient(#10283df2,#10283de8);backdrop-filter:blur(12px);border-bottom:1px solid #42617a}
+#nci-panel .nci-tabs button,#nce-panel .nce-tabs button{border:1px solid #3d607d!important;border-radius:11px!important;background:linear-gradient(145deg,#1c3b55,#11283d)!important;color:#eaf3fb!important}
+#nci-panel .nci-tabs button.active,#nce-panel .nce-tabs button.active{background:linear-gradient(135deg,#e0bc78,#a77b3d)!important;color:#142233!important;border-color:#f3d99f!important;box-shadow:0 4px 16px #d7ad6238!important}
+#nci-panel input,#nci-panel select,#nce-panel input,#nce-panel select{border:1px solid #426782!important;background:linear-gradient(145deg,#091b2b,#10283b)!important;border-radius:10px!important;color:#f2f7fc!important}
+#nci-panel button:not(.nci-tabs button),#nce-panel button:not(.nce-tabs button){border:1px solid #527895!important;border-radius:10px!important;background:linear-gradient(135deg,#24516e,#16334c)!important;color:#f3f8fc!important;padding:9px 13px}
+#nci-panel .nci-row,#nce-panel .nce-row{border-bottom:1px solid #34536a;padding:10px 5px}
+#nci-panel .nci-note,#nce-panel .nce-note{color:#b4c8d8}
+#nci-panel h4,#nce-panel h4{color:#e5c17d;margin-top:18px}
+#nci-panel .nci-card b,#nce-panel .nce-card b{color:#f4f7fb}
+#nci-panel .nci-card small,#nce-panel .nce-card small{color:#a9c1d4}
+#nc-gate .gate-card{background:linear-gradient(145deg,#15334c,#0b1c2d)!important;border:1px solid #52738c!important;box-shadow:0 24px 90px #000a,0 1px 0 #ffffff14 inset!important}
+#nc-gate button{border-radius:12px!important;box-shadow:0 5px 15px #0003}
+#nc-gate input,#nc-gate select{border-radius:11px!important}
+@media(prefers-reduced-motion:reduce){button,*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style></style></head><body>
 <style>
 #nc-gate{position:fixed;inset:0;z-index:99999;overflow:auto;background:radial-gradient(circle at 80% 10%,#1d4561,#071321 65%);display:grid;place-items:center;padding:18px;font-family:Tahoma,sans-serif;color:#eef6ff}
 #nc-gate[hidden]{display:none}#nc-gate .gate-card{width:min(680px,100%);background:#10263b;border:1px solid #41627e;border-radius:20px;padding:22px;box-shadow:0 20px 70px #0009}
