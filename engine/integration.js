@@ -38,7 +38,32 @@ const Ledger={
  history(id){return entries.filter(x=>id===undefined||x.countryId===Number(id)).map(copy)},
  diagnostics(){return {installed,transactions:entries.length,countriesWithTreasury:Array.isArray(g.N)?g.N.filter(Boolean).length:0,last:entries.length?copy(entries[entries.length-1]):null}},
 };
+const resourceJournal=[];let resourceSeq=0;
+const Resources={
+ stock(){const d=g.NC_INDUSTRY_BRIDGE?.diagnostics?.();return copy(d?.stock||{})},
+ prices(){const d=g.NC_INDUSTRY_BRIDGE?.diagnostics?.();return copy(d?.prices||{})},
+ consume(items,meta={}){
+  const bridge=g.NC_INDUSTRY_BRIDGE;if(!bridge?.consumeResources)return {ok:false,reason:'انبار مرکزی آماده نیست.'};
+  const clean={};for(const [k,v] of Object.entries(items||{})){const q=Number(v);if(!Number.isFinite(q)||q<0)return {ok:false,reason:'مقدار منبع نامعتبر است.'};if(q)clean[k]=q;}
+  if(!bridge.consumeResources(clean))return {ok:false,reason:'موجودی کافی نیست.'};
+  const row={id:'resource-'+(++resourceSeq),action:'consume',items:clean,source:String(meta.source||'system'),reason:String(meta.reason||'مصرف منابع'),simMinute:num(NC.Clock?.getState?.().simMinutes)};resourceJournal.push(row);if(resourceJournal.length>MAX)resourceJournal.shift();emit('resources:changed',copy(row));return {ok:true,transaction:copy(row),stock:this.stock()};
+ },
+ add(items,meta={}){
+  const bridge=g.NC_INDUSTRY_BRIDGE;if(!bridge?.addResources)return {ok:false,reason:'انبار مرکزی آماده نیست.'};
+  const clean={};for(const [k,v] of Object.entries(items||{})){const q=Number(v);if(!Number.isFinite(q)||q<0)return {ok:false,reason:'مقدار منبع نامعتبر است.'};if(q)clean[k]=q;}
+  if(!bridge.addResources(clean))return {ok:false,reason:'افزودن منابع انجام نشد.'};
+  const row={id:'resource-'+(++resourceSeq),action:'add',items:clean,source:String(meta.source||'system'),reason:String(meta.reason||'افزودن منابع'),simMinute:num(NC.Clock?.getState?.().simMinutes)};resourceJournal.push(row);if(resourceJournal.length>MAX)resourceJournal.shift();emit('resources:changed',copy(row));return {ok:true,transaction:copy(row),stock:this.stock()};
+ },
+ import(item,quantity,unitPrice,meta={}){
+  const bridge=g.NC_INDUSTRY_BRIDGE;if(!bridge?.trade)return {ok:false,reason:'بازار منابع آماده نیست.'};
+  const result=bridge.trade({side:'import',item,quantity,unitPrice});if(!result?.ok)return result;
+  const row={id:'resource-'+(++resourceSeq),action:'import',items:{[item]:Number(quantity)},cost:Number(quantity)*Number(unitPrice),source:String(meta.source||'system'),reason:String(meta.reason||'واردات منابع'),simMinute:num(NC.Clock?.getState?.().simMinutes)};resourceJournal.push(row);if(resourceJournal.length>MAX)resourceJournal.shift();emit('resources:changed',copy(row));return {ok:true,transaction:copy(row),stock:this.stock()};
+ },
+ history(){return resourceJournal.map(copy)},
+ diagnostics(){return {available:!!g.NC_INDUSTRY_BRIDGE,stock:this.stock(),prices:this.prices(),transactions:resourceJournal.length,last:resourceJournal.length?copy(resourceJournal[resourceJournal.length-1]):null}}
+};
 NC.Ledger=Ledger;
+NC.Resources=Resources;
 NC.Integration={
  bridges(){const map={industry:'NC_INDUSTRY_BRIDGE',economy:'NC_ECONOMY_BRIDGE',population:'NC_POPULATION_BRIDGE',utilities:'NC_UTILITIES_BRIDGE',infrastructure:'NC_INFRA_BRIDGE',companies:'NC_COMPANY_BRIDGE',government:'NC_GOVERNMENT_BRIDGE',culture:'NC_CULTURE_BRIDGE',diplomacy:'NC_DIPLOMACY_BRIDGE',un:'NC_UN_BRIDGE'};return Object.entries(map).map(([id,key])=>({id,available:!!g[key]}))},
  snapshot(){const ctx=g.NATIONCRAFT_MARKET_CONTEXT;try{return copy(ctx?.snapshot?.()||null)}catch(e){return null}},
