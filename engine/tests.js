@@ -34,6 +34,9 @@
       check("UN context bridge",typeof g.NATIONCRAFT_UN_CONTEXT?.isMember==="function");
       check("UN council membership",g.NATIONCRAFT_UN_CONTEXT?.councilMembers?.().length===15);
       check("UN diagnostics",Number(g.NATIONCRAFT_UN_CONTEXT?.diagnostics?.().members||0)>=10);
+      check("online lobby bridge",typeof g.NC_LOBBY_API?.client?.rpc==="function"||g.NC_LOBBY_API?.client===null);
+      check("shared world command bridge",typeof g.NC_SHARED_WORLD?.command==="function");
+      check("shared world diagnostics",typeof g.NC_SHARED_WORLD?.diagnostics==="function");
       check("economy settles after industry market",NC.Scheduler?.list?.().find(x=>x.id==="economy.daily")?.priority>NC.Scheduler?.list?.().find(x=>x.id==="industry.daily-market")?.priority);
       const failed=checks.filter(x=>!x.passed).length;
       return {passed:checks.length-failed,failed,total:checks.length,checks};
