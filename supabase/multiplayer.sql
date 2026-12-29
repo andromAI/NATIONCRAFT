@@ -16,7 +16,9 @@ create policy "players insert own profile" on public.nc_players
 drop policy if exists "players update own profile" on public.nc_players;
 create policy "players update own profile" on public.nc_players
  for update to authenticated using(id=auth.uid()) with check(id=auth.uid());
-grant select,insert,update on public.nc_players to authenticated;
+grant usage on schema public to authenticated;
+grant select,insert,update on table public.nc_players to authenticated;
+
 
 -- Run after schema.sql in Supabase SQL Editor. Never expose service_role.
 create extension if not exists pgcrypto;
