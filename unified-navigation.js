@@ -71,8 +71,7 @@ function ensureShell(){
  let search=byId('nc-menu-search'),groupsEl=byId('nc-menu-groups');
  if(!search){search=document.createElement('input');search.id='nc-menu-search';search.type='search';search.placeholder='جست‌وجو بین منوها… مثل صنعت، معدن، تجارت';search.setAttribute('aria-label','جست‌وجو بین منوها');search.addEventListener('input',()=>filterMenus(search.value));}
  if(!groupsEl){groupsEl=document.createElement('div');groupsEl.id='nc-menu-groups';}
- nav.replaceChildren(search,groupsEl);
- search.addEventListener('input',()=>filterMenus(search.value));
+ if(!search.isConnected||!groupsEl.isConnected)nav.replaceChildren(search,groupsEl);
  content=byId('nc-unified-content');
  if(!content){content=document.createElement('section');content.id='nc-unified-content';content.setAttribute('aria-live','polite');host.append(content);}
  buildMenu();
@@ -139,6 +138,9 @@ function boot(){
  if(observer)observer.disconnect();
  observer=new MutationObserver(()=>{mountPanels();});
  observer.observe(document.body,{childList:true,subtree:true});
+ if(navObserver)navObserver.disconnect();
+ navObserver=new MutationObserver(()=>{if(!byId('nc-menu-search'))ensureShell();});
+ navObserver.observe(nav,{childList:true});
  return true;
 }
 if(!boot()){
