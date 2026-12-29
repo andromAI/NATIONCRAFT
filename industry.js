@@ -45,7 +45,7 @@ function spend(v){if(!N[me]||N[me].gold<v){say('طلای کافی برای ای�
 function log(t){S.log.unshift({turn:typeof turn==='number'?turn:0,text:t});S.log=S.log.slice(0,8);say(t)}
 function facilityCount(id){return S.facilities.filter(f=>f.type===id).length}
 function build(id){const p=selected();if(p===null)return say('ابتدا یکی از مناطق متعلق به خودت را روی نقشه انتخاب کن.');const b=buildings.find(x=>x.id===id);if(!b)return;if(S.facilities.some(f=>f.type===id&&f.province===p))return say('از این ساختمان در این منطقه یکی ساخته شده است.');if(!spend(b.cost))return;S.facilities.push({type:id,province:p,level:1});log(b.name+' در '+D[p].name+' ساخته شد.');save();render()}
-function produce(){
+function produce(simDay){
  const stock=S.stock,fac=S.facilities;
  const count=id=>fac.filter(f=>f.type===id).length;
  const powerUse=(n)=>{let used=Math.min(stock.power,n);stock.power-=used;return used};
@@ -60,7 +60,7 @@ function produce(){
  // Modest local sales for surplus raw resources; contracts remain the main industrial revenue.
  ['iron','oil','gas','water','power'].forEach(k=>{const excess=Math.max(0,stock[k]-40);if(excess){const q=Math.min(10,excess);stock[k]-=q;N[me].gold+=q*2;earned+=q*2}});
  Object.keys(stock).forEach(k=>stock[k]=Math.max(0,Math.min(999999,stock[k])));
- if(earned>0)S.log.unshift({turn,text:'درآمد فروش و قراردادهای صنعتی: '+fmt(earned)+' طلا'});
+ if(earned>0)S.log.unshift({turn:simDay,text:'درآمد فروش و قراردادهای صنعتی: '+fmt(earned)+' طلا'});
 }
 function addContract(id){const b=buyers.find(x=>x.id===id);if(!b)return;if(S.contracts.some(c=>c.buyer===id&&c.active))return say('قرارداد فعالی با این خریدار داری.');S.contracts.push({...b,active:true,delivered:0});log('قرارداد تأمین با '+b.name+' ثبت شد.');save();render()}
 function render(){
@@ -68,23 +68,47 @@ function render(){
  const p=selected(),pname=p===null?'منطقه‌ای انتخاب نشده':D[p].name;
  const nav=[['overview','نمای کلی'],['build','ساخت‌وساز'],['contracts','قراردادها'],['stock','انبار'],['log','گزارش‌ها']];
  let h='<h3>🏭 اقتصاد صنعتی و زنجیره تأمین</h3><div class="nci-tabs">'+nav.map(([k,t])=>'<button data-tab="'+k+'" class="'+(tab===k?'active':'')+'">'+t+'</button>').join('')+'</div>';
- h+='<p class="nci-note">منطقه انتخابی: <b>'+pname+'</b> · ساختمان‌ها فقط در مناطق خودت ساخته می‌شوند. تولید در هر نوبت بازی محاسبه می‌شود.</p>';
+ h+='<p class="nci-note">منطقه انتخابی: <b>'+pname+'</b> · ساختمان‌ها فقط در مناطق خودت ساخته می‌شوند. تولید در هر روز شبیه‌سازی و فقط هنگام فعال‌بودن ساعت مرکزی محاسبه می‌شود.</p>';
  if(tab==='overview'){
   h+='<div class="nci-grid">'+Object.entries(resources).map(([k,v])=>'<div class="nci-card"><small>'+v+'</small><br><b>'+fmt(S.stock[k])+'</b></div>').join('')+'</div>';
   h+='<p>تعداد تأسیسات: <b>'+fmt(S.facilities.length)+'</b> · قراردادهای فعال: <b>'+fmt(S.contracts.length)+'</b></p>';
   h+='<p class="nci-note">برای تولید یخچال: معدن آهن ← کارخانه فولاد ← نیروگاه برق ← کارخانه لوازم خانگی ← قرارداد فروش.</p>';
  }
  if(tab==='build')h+='<div class="nci-grid">'+buildings.map(b=>'<div class="nci-card"><b>'+b.name+'</b><p class="nci-note">'+b.desc+' · طلا '+fmt(b.cost)+'</p><button data-build="'+b.id+'" '+(p===null?'disabled':'')+'>ساخت</button><small> ساخته‌شده: '+facilityCount(b.id)+'</small></div>').join('')+'</div>';
- if(tab==='contracts')h+='<h4>قراردادهای پیشنهادی</h4>'+buyers.map(b=>'<div class="nci-row"><span><b>'+b.name+'</b><br><small>خرید '+b.qty+' واحد '+resources[b.item]+' در هر نوبت · هر واحد '+fmt(b.price)+' طلا</small></span><button data-contract="'+b.id+'">ثبت قرارداد</button></div>').join('')+'<h4>قراردادهای فعال</h4>'+(S.contracts.map(c=>'<div class="nci-row">'+c.name+' · تحویل تجمعی '+fmt(c.delivered||0)+' واحد <button data-cancel="'+c.buyer+'">لغو</button></div>').join('')||'قرارداد فعالی وجود ندارد.');
+ if(tab==='contracts')h+='<h4>قراردادهای پیشنهادی</h4>'+buyers.map(b=>'<div class="nci-row"><span><b>'+b.name+'</b><br><small>خرید '+b.qty+' واحد '+resources[b.item]+' در هر روز شبیه‌سازی · هر واحد '+fmt(b.price)+' طلا</small></span><button data-contract="'+b.id+'">ثبت قرارداد</button></div>').join('')+'<h4>قراردادهای فعال</h4>'+(S.contracts.map(c=>'<div class="nci-row">'+c.name+' · تحویل تجمعی '+fmt(c.delivered||0)+' واحد <button data-cancel="'+c.buyer+'">لغو</button></div>').join('')||'قرارداد فعالی وجود ندارد.');
  if(tab==='stock')h+='<div class="nci-grid">'+Object.entries(resources).map(([k,v])=>'<div class="nci-card">'+v+'<br><b>'+fmt(S.stock[k])+'</b></div>').join('')+'</div>';
  if(tab==='log')h+=S.log.map(x=>'<div class="nci-row"><small>نوبت '+fmt(x.turn)+'</small><span>'+x.text+'</span></div>').join('')||'هنوز گزارشی ثبت نشده است.';
  panel.innerHTML=h;
 }
 $('nci-open').onclick=()=>{$('nci-panel').hidden=!$('nci-panel').hidden;render()};
 $('nci-panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab)tab=b.dataset.tab;else if(b.dataset.build)build(b.dataset.build);else if(b.dataset.contract)addContract(b.dataset.contract);else if(b.dataset.cancel){S.contracts=S.contracts.filter(c=>c.buyer!==b.dataset.cancel);log('قرارداد لغو شد.');save()}render()});
-let last=-1;
-setInterval(()=>{try{if(typeof turn!=='number'||turn===last)return;if(last===-1){last=turn;S.turn=turn;save();return}if(turn<S.turn){S.turn=turn;last=turn;save();return}if(turn>S.turn&&owned().length){produce();S.turn=turn;save();if(!$('nci-panel').hidden)render();if(typeof render==='function')render()}last=turn}catch(e){console.warn('Industry tick:',e)}},650);
 if(S.nation!==null&&typeof me!=='undefined'&&S.nation!==me){S=fresh()}
 if(typeof me!=='undefined')S.nation=me;
 save();
+
+// Engine bridge: production is scheduled centrally (one simulation day = 1,440 simulation minutes).
+// It deliberately reuses the existing industrial rules during this migration stage.
+let engineRegistered=false;
+function runEngineProduction(context){
+ if(typeof me!=='number'||typeof N==='undefined'||!N[me]||typeof N[me].gold!=='number')return;
+ if(S.nation!==null&&S.nation!==me)S=fresh();
+ S.nation=me;
+ if(!owned().length)return;
+ const simDay=Math.floor(context.simMinutes/1440);
+ produce(simDay);
+ S.turn=simDay;
+ S.lastSimMinutes=context.simMinutes;
+ save();
+ if(!$('nci-panel').hidden)render();
+}
+window.NC_INDUSTRY_BRIDGE={
+ register(engine){
+  if(engineRegistered)return false;
+  if(!engine?.Scheduler?.register)return false;
+  engine.Scheduler.register({id:'industry.production',intervalMinutes:1440,priority:30,run:runEngineProduction});
+  engineRegistered=true;
+  return true;
+ },
+ diagnostics(){return {registered:engineRegistered,facilities:S.facilities.length,contracts:S.contracts.filter(c=>c.active).length,stock:{...S.stock},lastSimMinutes:S.lastSimMinutes??0}}
+};
 })();
