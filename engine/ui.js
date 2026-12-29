@@ -24,7 +24,6 @@
       panel.querySelector("#nc-engine-details").innerHTML='<div>نسخه: '+NC.Engine.version+'</div><div>سیستم‌های ثبت‌شده: '+NC.Scheduler.list().length+'</div><div>آخرین دریافت داده: '+(w.snapshotAt?new Date(w.snapshotAt).toLocaleTimeString():"هنوز دریافت نشده")+'</div><div>مدل زمان: یک دقیقه شبیه‌سازی در هر ثانیه واقعی در سرعت ۱×</div>';
     }
     NC.Events.on("clock:paused",render);NC.Events.on("clock:resumed",render);NC.Events.on("clock:speed",render);NC.Events.on("engine:step",render);render();
-    setInterval(()=>{NC.Engine.refresh();render();},5000);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })(window);
