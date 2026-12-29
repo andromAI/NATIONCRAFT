@@ -250,7 +250,7 @@ tick=function(){
  const tabs=[['global','شورای جهانی'],['market','بازار و منابع'],['politics','احزاب و انتخابات'],['research','درخت فناوری'],['chronicle','تاریخ جهان']];
  const card=(t,v,d='')=>`<div class="we-card"><b>${t}</b><strong>${v}</strong><small>${d}</small></div>`;
  const btn=(id,label,disabled=false)=>`<button data-we="${id}" ${disabled?'disabled':''}>${label}</button>`;
- function worldRender(){const tabsEl=$('weTabs'),body=$('weBody');if(!tabsEl||!body)return;tabsEl.innerHTML=tabs.map(([id,t])=>`<button data-wtab="${id}" class="${worldTab===id?'active':''}">${t}</button>`).join('');let h='';
+ function worldRender(){const tabsEl=$('weTabs'),body=$('weBody');if(!tabsEl||!body||!N)return;tabsEl.innerHTML=tabs.map(([id,t])=>`<button data-wtab="${id}" class="${worldTab===id?'active':''}">${t}</button>`).join('');let h='';
   if(worldTab==='global'){
    const wars=[...N[me].war].map(i=>D[i].name).join('، ')||'درگیری فعالی ثبت نشده';
    h=`<div class="we-grid">${card('شورای جهانی',`قطعنامه ${money(resolution)}`,'تصویب قطعنامه‌های اقتصادی و دیپلماتیک')}${card('روابط درگیر',money(N[me].war.size),'تعداد کشورهایی که با آن‌ها در وضعیت جنگ هستی')}${card('تحریم‌های فعال',money(Object.keys(sanctions).filter(k=>sanctions[k]).length),'تحریم‌های اقتصادی اعمال‌شده')}${card('وضعیت جنگ',wars)}</div><p class="ex-muted">شورای جهانی برای کاهش تنش، میانجی‌گری و تصمیم‌های اقتصادی طراحی شده است. رویدادها کاملاً بازی‌محور و غیرگرافیکی‌اند.</p><div class="we-actions">${btn('resolution','پیشنهاد قطعنامه صلح · ۸۰ طلا',N[me].gold<80)}${btn('mediate','درخواست میانجی‌گری · ۵۰ طلا',N[me].gold<50)}${btn('sanction','تصویب محدودیت تجاری · ۱۰۰ طلا',N[me].gold<100||!N[me].war.size)}</div><div class="we-row"><span>کشورهای درگیر</span><span>${wars}</span></div>`;
@@ -361,6 +361,7 @@ reset();zoom(1.4);focus();setInterval(()=>{if(!paused)tick()},1500);
 
 
 // ===== ULTIMATE+ : CUTE CITIZENS, ALLIED VISIBILITY & ESPIONAGE =====
+var svgEl=(tag,attrs,parent=$('map'))=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e};
 const citizenLayer=svgEl('g',{'id':'citizen-layer'});
 let revealedUntil={},citizenTimer=null;
 const cuteCitizen=(country,x,y,index)=>{
@@ -888,7 +889,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a="spy"]
 const root=document.getElementById('mz-national-suite');if(!root)return;
 const key='marzban.national-suite.extra.v1';
 const defaults={budget:{defense:18,education:16,health:14,infrastructure:22,research:10,welfare:12,culture:8},debt:0,inflation:4.2,stability:68,goals:[{name:'ارتقای کیفیت آموزش',done:false},{name:'توسعه حمل‌ونقل سراسری',done:false},{name:'افزایش ظرفیت انرژی پاک',done:false}],laws:[],diplomacy:50,environment:61,security:70,turn:1,achievements:[]};
-let d;try{d=JSON.parse(localStorage.getItem(key)||'null')}catch{};if(!d||typeof d!=='object')d=defaults();
+let d;try{d=JSON.parse(localStorage.getItem(key)||'null')}catch{};if(!d||typeof d!=='object')d=JSON.parse(JSON.stringify(defaults));
 const save=()=>localStorage.setItem(key,JSON.stringify(d));
 const box=document.createElement('section');box.id='mz-national-command';
 box.innerHTML=`<style>
@@ -999,4 +1000,4 @@ window.NC_STRATEGY_API={
 })();
 
 </script>
-<script type="module" src="./religion.js"></script><script type="module" src="./strategy.js"></script><script type="module" src="./online.js"></script></body></html>
+<script src="./expansion.js"></script><script src="./embassy.js"></script><script src="./features.js"></script><script type="module" src="./religion.js"></script><script type="module" src="./strategy.js"></script><script type="module" src="./online.js"></script></body></html>
