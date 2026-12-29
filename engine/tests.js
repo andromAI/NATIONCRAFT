@@ -15,6 +15,8 @@
       check("central ledger API",typeof NC.Ledger?.adjust==="function"&&typeof NC.Ledger?.account==="function");
       check("integration diagnostics",typeof NC.Integration?.diagnostics==="function");
       check("central resources API",typeof NC.Resources?.consume==="function"&&typeof NC.Resources?.add==="function"&&typeof NC.Resources?.import==="function");
+      check("society integration API",typeof NC.Society?.step==="function"&&typeof g.NC_GOVERNMENT_BRIDGE?.recordOutcomes==="function"&&typeof g.NC_CULTURE_BRIDGE?.recordOutcomes==="function");
+      check("society daily scheduler",NC.Scheduler?.list?.().some(x=>x.id==="integration.society")===true);
       check("legacy adapter",typeof NC.Adapters?.Legacy?.read==="function");
       check("industry bridge",typeof g.NC_INDUSTRY_BRIDGE?.register==="function");
       check("hourly industry scheduler registered",NC.Scheduler?.list?.().some(x=>x.id==="industry.hourly")===true);
