@@ -10,6 +10,9 @@
       check("world read API",typeof NC.World?.getState==="function"&&typeof NC.World?.refresh==="function");
       check("scheduler API",typeof NC.Scheduler?.register==="function"&&typeof NC.Scheduler?.step==="function");
       check("legacy adapter",typeof NC.Adapters?.Legacy?.read==="function");
+      check("industry bridge",typeof g.NC_INDUSTRY_BRIDGE?.register==="function");
+      check("industry scheduler registered",NC.Scheduler?.list?.().some(x=>x.id==="industry.production")===true);
+      check("industry cadence is one simulation day",NC.Scheduler?.list?.().find(x=>x.id==="industry.production")?.interval===1440);
       const failed=checks.filter(x=>!x.passed).length;
       return {passed:checks.length-failed,failed,total:checks.length,checks};
     }
